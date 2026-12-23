@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="films_page_title">Films — Language Tagger</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0c111b;
+            --surface: #1a2332;
+            --surface-alt: #1e2a3d;
+            --border: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --primary: #4b8bff;
+            --primary-hover: #6ba0ff;
+            --primary-dim: rgba(75, 139, 255, 0.12);
+            --danger: #f05050;
+            --success: #3ecf8e;
+            --warning: #f0ad4e;
+            --text: #e8edf5;
+            --text-dim: #8892a8;
+            --text-muted: #5a647b;
+            --radius: 8px;
+            --radius-lg: 12px;
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        :root.light {
+            --bg: #f0f2f5;
+            --surface: #ffffff;
+            --border: rgba(0, 0, 0, 0.08);
+            --primary: #3b7de6;
+            --primary-dim: rgba(59, 125, 230, 0.08);
+            --danger: #d63638;
+            --success: #28a263;
+            --warning: #d4942b;
+            --text: #1d232e;
+            --text-dim: #4a5468;
+            --text-muted: #8b95a8;
+        }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-size: 14px;
+        }
+        .topbar {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+        .topbar h1 { font-size: 15px; margin: 0; font-weight: 600; color: var(--text); }
+        .topbar h1 .badge-count { font-size: 13px; font-weight: 500; color: var(--text-dim); margin-left: 6px; font-variant-numeric: tabular-nums; }
+        .topbar .spacer { flex: 1; }
+        .topbar a, .topbar button {
+            padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500;
+            cursor: pointer; border: 1px solid var(--border); background: transparent;
+            color: var(--text-dim); text-decoration: none; transition: all 0.15s;
+        }
+        .topbar a:hover, .topbar button:hover { color: var(--primary); border-color: var(--primary); }
+        .filterbar {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+        .filterbar input[type="text"] {
+            flex: 1 1 200px;
+            min-width: 160px;
+            padding: 7px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            outline: none;
+            font-size: 13px;
+            font-family: var(--font);
+        }
+        :root.light .filterbar input[type="text"] { background: #fff; }
+        .filterbar input:focus { border-color: var(--primary); }
+        .filterbar select {
+            padding: 7px 10px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            outline: none;
+            font-size: 13px;
+            cursor: pointer;
+            font-family: var(--font);
+        }
+        :root.light .filterbar select { background: #fff; }
+        .filterbar .stat-pill {
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-dim);
+            user-select: none;
+            transition: all 0.12s;
+        }
+        .filterbar .stat-pill.active {
+            background: var(--primary-dim);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+        .filterbar .stat-pill .pill-count { font-variant-numeric: tabular-nums; margin-left: 4px; opacity: 0.85; }
+        .grid-wrap {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            padding: 20px 20px 24px;
+        }
+        .empty-state {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; height: 100%; color: var(--text-dim);
+            text-align: center; padding: 40px 20px;
+        }
+        .empty-state .icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+        .empty-state .hint { font-size: 13px; margin-top: 6px; color: var(--text-muted); }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 14px;
+        }
+        @media (max-width: 600px) {
+            .grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+            display: flex;
+            flex-direction: column;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+        .poster {
+            position: relative;
+            aspect-ratio: 2 / 3;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .poster .placeholder { font-size: 32px; opacity: 0.25; }
+        .poster .status-badge {
+            position: absolute; top: 6px; right: 6px;
+            padding: 3px 8px; border-radius: 4px;
+            font-size: 10px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.04em; backdrop-filter: blur(4px);
+        }
+        .status-badge.pending { background: rgba(75, 139, 255, 0.85); color: #fff; }
+        .status-badge.skipped_done { background: rgba(62, 207, 142, 0.85); color: #fff; }
+        .status-badge.no_poster { background: rgba(240, 80, 80, 0.85); color: #fff; }
+        .status-badge.no_languages { background: rgba(240, 173, 78, 0.85); color: #fff; }
+        .poster .lang-flags {
+            position: absolute; bottom: 6px; left: 6px; right: 6px;
+            display: flex; gap: 4px; flex-wrap: wrap;
+        }
+        .poster .lang-flag {
+            display: inline-block; padding: 2px 7px; border-radius: 4px;
+            font-size: 10px; font-weight: 700; color: #fff;
+            background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px);
+            letter-spacing: 0.04em;
+        }
+        .poster .override-mark {
+            position: absolute; top: 6px; left: 6px;
+            font-size: 10px; font-weight: 700; padding: 3px 7px;
+            border-radius: 4px; background: rgba(139, 92, 246, 0.85); color: #fff;
+        }
+        .meta { padding: 10px 12px 12px; }
+        .meta .title {
+            font-size: 13px; font-weight: 600; line-height: 1.3;
+            color: var(--text);
+            display: -webkit-box; -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .meta .year { font-size: 12px; color: var(--text-dim); margin-top: 3px; font-variant-numeric: tabular-nums; }
+        .pager {
+            flex: 0 0 auto;
+            display: flex; justify-content: center; align-items: center;
+            gap: 8px; padding: 10px 20px;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+        }
+        .pager button {
+            padding: 6px 12px; background: transparent;
+            border: 1px solid var(--border); border-radius: 6px;
+            color: var(--text-dim); cursor: pointer; font-size: 12px; font-weight: 500;
+        }
+        .pager button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pager button:hover:not(:disabled) { color: var(--primary); border-color: var(--primary); }
+        .pager .pager-info { font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+        .modal {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0, 0, 0, 0.65); z-index: 1000;
+            align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal.open { display: flex; }
+        .modal-content {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            max-width: 660px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 20px;
+            animation: modalIn 0.2s ease-out;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        @keyframes modalIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .modal-header h2 { font-size: 16px; font-weight: 600; margin: 0; }
+        .modal-close { background: transparent; color: var(--text-dim); border: none; cursor: pointer; font-size: 22px; line-height: 1; padding: 2px 8px; border-radius: 4px; transition: all 0.12s; }
+        .modal-close:hover { background: rgba(240, 80, 80, 0.12); color: var(--danger); }
+        .modal-content .poster-big {
+            width: 100%; max-height: 55vh; object-fit: contain;
+            background: #000; border-radius: var(--radius);
+        }
+        .modal-content .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .modal-content .row button {
+            padding: 7px 14px; border-radius: 6px; border: 1px solid var(--border);
+            background: transparent; color: var(--text); cursor: pointer;
+            font-size: 13px; font-weight: 500; transition: all 0.15s;
+            font-family: var(--font);
+        }
+        .modal-content .row button:hover { border-color: var(--primary); color: var(--primary); }
+        .modal-content .row button.danger:hover { border-color: var(--danger); color: var(--danger); }
+        #modalContent { max-width: 960px; }
+        .detail-layout { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.4fr); gap: 24px; }
+        .detail-info { min-width: 0; overflow-wrap: anywhere; }
+        .detail-info dt { color: var(--text-dim); margin-top: 12px; }
+        .detail-info dd { margin: 4px 0; }
+        .detail-info input { width: 100%; padding: 9px; margin-top: 6px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+        .detail-info label { display: block; margin-top: 16px; }
+        .detail-hint { color: var(--text-dim); font-size: 12px; line-height: 1.6; }
+        .detail-message { min-height: 24px; margin-top: 12px; overflow-wrap: anywhere; }
+        .detail-message.error { color: var(--danger); }
+        .poster-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-top: 12px; }
+        .poster-choice { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px; cursor: pointer; border-radius: 6px; }
+        .poster-choice img { width: 100%; aspect-ratio: 2 / 3; object-fit: contain; }
+        .modal-content button:disabled { opacity: .45; cursor: wait; }
+        .modal-content :focus-visible, .card:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+        .poster-big { cursor: zoom-in; }
+        .lightbox { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.94); z-index: 2000; flex-direction: column; }
+        .lightbox.open { display: flex; }
+        .lightbox-toolbar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; }
+        .lightbox-toolbar button {
+            min-width: 38px; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08);
+            color: #fff; font-size: 15px; font-family: var(--font); transition: background 0.15s;
+        }
+        .lightbox-toolbar button:hover { background: rgba(255, 255, 255, 0.22); }
+        .lightbox-toolbar .lb-zoom { font-size: 12px; min-width: 56px; text-align: center; opacity: 0.85; font-variant-numeric: tabular-nums; border: none; background: none; cursor: default; }
+        .lightbox-toolbar .lb-zoom:hover { background: none; }
+        .lightbox-stage { flex: 1 1 auto; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; }
+        .lightbox-stage.dragging { cursor: grabbing; }
+        .lightbox-stage img { display: block; max-width: none; max-height: none; user-select: none; -webkit-user-drag: none; transform-origin: center center; will-change: transform; }
+        @media (max-width: 650px) { .detail-layout { grid-template-columns: 1fr; } .modal { padding: 8px; } }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h1>
+            <span data-i18n="films_page_title">Films</span>
+            <span class="badge-count" id="totalCount">0</span>
+        </h1>
+        <div class="spacer"></div>
+        <a href="/" id="backToDashboard" data-i18n="films_back">Dashboard</a>
+        <button id="themeToggle" title="Toggle theme">&#9790;</button>
+    </div>
+
+    <div class="filterbar">
+        <input type="text" id="searchInput" data-i18n-placeholder="films_search_placeholder" placeholder="Search folders&#8230;" autocomplete="off">
+        <select id="sortSelect" title="Sort by">
+            <option value="title" data-i18n="films_sort_title">Title</option>
+            <option value="year" data-i18n="films_sort_year">Year</option>
+            <option value="status" data-i18n="films_sort_status">Status</option>
+            <option value="languages" data-i18n="films_sort_languages">Languages</option>
+        </select>
+        <button id="dirToggle" data-i18n="films_sort_asc">Asc</button>
+        <span class="stat-pill" data-status="" id="pill-all"><span data-i18n="stat_total">Total</span> <span class="pill-count" id="count-all">0</span></span>
+        <span class="stat-pill" data-status="pending" id="pill-pending"><span data-i18n="stat_pending">Pending</span> <span class="pill-count" id="count-pending">0</span></span>
+        <span class="stat-pill" data-status="skipped_done" id="pill-done"><span data-i18n="stat_done">Done</span> <span class="pill-count" id="count-done">0</span></span>
+        <span class="stat-pill" data-status="no_poster" id="pill-no_poster"><span data-i18n="stat_no_poster">No Poster</span> <span class="pill-count" id="count-no_poster">0</span></span>
+        <span class="stat-pill" data-status="no_languages" id="pill-no_languages"><span data-i18n="stat_no_lang">No Audio</span> <span class="pill-count" id="count-no_languages">0</span></span>
+    </div>
+
+    <div class="grid-wrap" id="gridWrap">
+        <div class="empty-state" id="emptyState">
+            <div class="icon">&#127916;</div>
+            <div data-i18n="films_empty">No films to display.</div>
+            <div class="hint" data-i18n="films_empty_hint">Run a scan from the Dashboard first.</div>
+        </div>
+        <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="pager" id="pager" style="display:none;">
+        <button id="prevPage" data-i18n="films_pager_prev">Prev</button>
+        <span class="pager-info" id="pagerInfo">0 / 0</span>
+        <button id="nextPage" data-i18n="films_pager_next">Next</button>
+    </div>
+
+    <div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content" id="modalContent">
+            <div class="modal-header">
+                <h2 id="modalTitle"></h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+        <div class="lightbox-toolbar">
+            <button id="lbZoomOut" type="button" data-i18n-title="films_lb_zoom_out" title="Zoom out">&#8722;</button>
+            <span class="lb-zoom" id="lbZoomLabel">100%</span>
+            <button id="lbZoomIn" type="button" data-i18n-title="films_lb_zoom_in" title="Zoom in">+</button>
+            <button id="lbFit" type="button" data-i18n="films_lb_fit">Fit</button>
+            <button id="lbClose" type="button" data-i18n-title="films_lb_close" title="Close" aria-label="Close">&times;</button>
+        </div>
+        <div class="lightbox-stage" id="lightboxStage"><img id="lightboxImg" alt=""></div>
+    </div>
+
+    <script>
+        const translations = {
+            en: {
+                films_page_title: "Films", films_back: "Dashboard",
+                films_search_placeholder: "Search folders…",
+                films_sort_title: "Title", films_sort_year: "Year",
+                films_sort_status: "Status", films_sort_languages: "Languages",
+                films_sort_asc: "Asc", films_sort_desc: "Desc",
+                films_empty: "No films to display.",
+                films_empty_hint: "Run a scan from the Dashboard first.",
+                films_pager_prev: "Prev", films_pager_next: "Next",
+                films_status_pending: "Pending", films_status_skipped_done: "Done",
+                films_status_no_poster: "No Poster", films_status_no_languages: "No Audio",
+                films_lang_none: "No languages",
+                films_modal_reset: "Reset EXIF", films_modal_preview: "Preview",
+                films_modal_reload: "Re-scan this", films_modal_path: "Path",
+                films_detail_loading: "Loading details…",
+                films_detail_languages: "Detected languages",
+                films_detail_source: "Detection source",
+                films_detail_reason: "Skip reason",
+                films_source_override: "Override file", films_source_video: "Video analysis",
+                films_source_none: "Not detected",
+                films_reason_ready: "Ready to process",
+                films_reason_marked: "Already processed (EXIF marker)",
+                films_reason_missing_poster: "Missing poster",
+                films_reason_missing_tags: "Audio tracks have no language tags",
+                films_reason_missing_video: "No video file found",
+                films_detail_edit_languages: "Override languages (comma separated)",
+                films_detail_save: "Save override", films_detail_clear: "Remove override",
+                films_detail_poster: "Choose poster", films_detail_tmdb_missing: "TMDB API key is not configured.",
+                films_detail_no_results: "No posters found.",
+                films_detail_applied: "Flags applied:", films_detail_saved: "Override saved.",
+                films_detail_poster_set: "Poster updated.", films_detail_reset_done: "EXIF marker reset.",
+                films_detail_err: "Action failed: ",
+                films_lb_fit: "Fit", films_lb_zoom_in: "Zoom in", films_lb_zoom_out: "Zoom out",
+                films_lb_close: "Close", films_lb_hint: "Click to open full resolution",
+                stat_total: "Total", stat_pending: "Pending", stat_done: "Done",
+                stat_no_poster: "No Poster", stat_no_lang: "No Audio",
+            },
+            cs: {
+                films_page_title: "Filmy", films_back: "Dashboard",
+                films_search_placeholder: "Hledat složky…",
+                films_sort_title: "Název", films_sort_year: "Rok",
+                films_sort_status: "Stav", films_sort_languages: "Jazyky",
+                films_sort_asc: "Vzestupně", films_sort_desc: "Sestupně",
+                films_empty: "Žádné filmy k zobrazení.",
+                films_empty_hint: "Nejprve spusťte scan na Dashboardu.",
+                films_pager_prev: "Předchozí", films_pager_next: "Další",
+                films_status_pending: "Čeká", films_status_skipped_done: "Hotovo",
+                films_status_no_poster: "Bez plakátu", films_status_no_languages: "Bez audia",
+                films_lang_none: "Žádné jazyky",
+                films_modal_reset: "Resetovat EXIF", films_modal_preview: "Náhled",
+                films_modal_reload: "Znovu oskenovat", films_modal_path: "Cesta",
+                films_detail_loading: "Načítám detail…",
+                films_detail_languages: "Detekované jazyky",
+                films_detail_source: "Zdroj detekce",
+                films_detail_reason: "Důvod přeskočení",
+                films_source_override: "Override soubor", films_source_video: "Analýza videa",
+                films_source_none: "Nezjištěno",
+                films_reason_ready: "Připraveno ke zpracování",
+                films_reason_marked: "Již zpracováno (EXIF marker)",
+                films_reason_missing_poster: "Chybí plakát",
+                films_reason_missing_tags: "Audio stopy nemají jazykové značky",
+                films_reason_missing_video: "Nenalezeno video",
+                films_detail_edit_languages: "Přepsat jazyky (oddělené čárkou)",
+                films_detail_save: "Uložit override", films_detail_clear: "Odebrat override",
+                films_detail_poster: "Vybrat plakát", films_detail_tmdb_missing: "TMDB API klíč není nastaven.",
+                films_detail_no_results: "Nenalezeny žádné plakáty.",
+                films_detail_applied: "Aplikované vlajky:", films_detail_saved: "Override uložen.",
+                films_detail_poster_set: "Plakát aktualizován.", films_detail_reset_done: "EXIF marker resetován.",
+                films_detail_err: "Akce selhala: ",
+                films_lb_fit: "Přizpůsobit", films_lb_zoom_in: "Přiblížit", films_lb_zoom_out: "Oddálit",
+                films_lb_close: "Zavřít", films_lb_hint: "Kliknutím otevřít v plném rozlišení",
+                stat_total: "Celkem", stat_pending: "Čeká", stat_done: "Hotovo",
+                stat_no_poster: "Bez plakátu", stat_no_lang: "Bez audia",
+            }
+        };
+        let currentLang = localStorage.getItem('appLang') || 'en';
+        function t(key) { return (translations[currentLang] && translations[currentLang][key]) || key; }
+        function applyI18n() {
+            document.documentElement.lang = currentLang;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[currentLang][key]) el.innerText = translations[currentLang][key];
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (translations[currentLang][key]) el.placeholder = translations[currentLang][key];
+            });
+            document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                const key = el.getAttribute('data-i18n-title');
+                if (translations[currentLang][key]) el.title = translations[currentLang][key];
+            });
+        }
+        function applyTheme(theme) {
+            if (theme === 'light') {
+                document.documentElement.classList.add('light');
+                document.getElementById('themeToggle').textContent = '☀';
+            } else {
+                document.documentElement.classList.remove('light');
+                document.getElementById('themeToggle').textContent = '☾';
+            }
+        }
+        applyTheme(localStorage.getItem('appTheme') || 'dark');
+        document.getElementById('themeToggle').onclick = () => {
+            const next = document.documentElement.classList.contains('light') ? 'dark' : 'light';
+            localStorage.setItem('appTheme', next); applyTheme(next);
+        };
+        let allItems = []; let currentPage = 1; const PER_PAGE = 60;
+        let activeStatus = ''; let activeSort = 'title'; let sortAsc = true; let searchTerm = '';
+        async function loadCounts() {
+            try {
+                const r = await fetch('/api/last-scan-results'); if (!r.ok) return;
+                const data = await r.json(); const items = data.results || [];
+                document.getElementById('totalCount').textContent = '(' + items.length + ')';
+                const counts = { all: items.length, pending: 0, skipped_done: 0, no_poster: 0, no_languages: 0 };
+                for (const it of items) { if (counts[it.status] != null) counts[it.status]++; }
+                document.getElementById('count-all').textContent = counts.all;
+                document.getElementById('count-pending').textContent = counts.pending;
+                document.getElementById('count-done').textContent = counts.skipped_done;
+                document.getElementById('count-no_poster').textContent = counts.no_poster;
+                document.getElementById('count-no_languages').textContent = counts.no_languages;
+            } catch {}
+        }
+        async function loadPage() {
+            const params = new URLSearchParams();
+            if (activeStatus) params.set('status', activeStatus);
+            if (searchTerm) params.set('q', searchTerm);
+            params.set('sort', activeSort); params.set('dir', sortAsc ? 'asc' : 'desc');
+            params.set('page', currentPage); params.set('per_page', PER_PAGE);
+            try {
+                const r = await fetch('/api/films?' + params.toString()); if (!r.ok) return;
+                const data = await r.json(); allItems = data.items || [];
+                renderGrid(allItems); renderPager(data);
+                document.getElementById('emptyState').style.display = allItems.length === 0 ? 'flex' : 'none';
+            } catch {}
+        }
+        function statusBadge(s) {
+            const labels = { pending: t('films_status_pending'), skipped_done: t('films_status_skipped_done'), no_poster: t('films_status_no_poster'), no_languages: t('films_status_no_languages') };
+            return '<span class="status-badge ' + s + '">' + (labels[s] || s) + '</span>';
+        }
+        function renderGrid(items) {
+            const grid = document.getElementById('grid'); grid.innerHTML = '';
+            for (const it of items) {
+                const card = document.createElement('div'); card.className = 'card';
+                card.tabIndex = 0; card.setAttribute('role', 'button');
+                card.setAttribute('aria-label', it.title + (it.year ? ' (' + it.year + ')' : ''));
+                card.onclick = () => openModal(it);
+                card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(it); } };
+                const thumbUrl = it.has_poster ? '/api/thumbnail?path=' + encodeURIComponent(it.path) : '';
+                const langs = (it.languages || []).slice(0, 4);
+                const langHtml = langs.length
+                    ? '<div class="lang-flags">' + langs.map(l => '<span class="lang-flag">' + l.toUpperCase() + '</span>').join('') + '</div>'
+                    : (it.status === 'no_languages' || it.status === 'no_poster'
+                        ? '<div class="lang-flags"><span class="lang-flag" style="background:rgba(240,80,80,0.7)">' + t('films_lang_none') + '</span></div>'
+                        : '');
+                card.innerHTML = '<div class="poster">'
+                    + (thumbUrl ? '<img src="' + thumbUrl + '" loading="lazy" alt="">' : '<div class="placeholder">&#128248;</div>')
+                    + statusBadge(it.status)
+                    + (it.override ? '<div class="override-mark">&#9881;</div>' : '')
+                    + langHtml
+                    + '</div>'
+                    + '<div class="meta"><div class="title">' + escapeHtml(it.title) + '</div><div class="year">' + (it.year || '') + '</div></div>';
+                grid.appendChild(card);
+            }
+        }
+        function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+        function renderPager(data) {
+            const pager = document.getElementById('pager');
+            if (data.pages <= 1) { pager.style.display = 'none'; return; }
+            pager.style.display = 'flex';
+            document.getElementById('pagerInfo').textContent = data.page + ' / ' + data.pages + '  (' + data.total + ')';
+            document.getElementById('prevPage').disabled = data.page <= 1;
+            document.getElementById('nextPage').disabled = data.page >= data.pages;
+        }
+        const SOURCE_KEYS = { override: 'films_source_override', video: 'films_source_video', none: 'films_source_none' };
+        const REASON_KEYS = { ready: 'films_reason_ready', marked: 'films_reason_marked', missing_poster: 'films_reason_missing_poster', missing_tags: 'films_reason_missing_tags', missing_video: 'films_reason_missing_video' };
+        let detailItem = null;
+        async function openModal(item) {
+            detailItem = item;
+            document.getElementById('modalTitle').textContent = item.title + (item.year ? ' (' + item.year + ')' : '');
+            const body = document.getElementById('modalBody');
+            body.innerHTML = '<div class="detail-hint">' + t('films_detail_loading') + '</div>';
+            document.getElementById('detailModal').classList.add('open');
+            try {
+                const r = await fetch('/api/films/detail?directory=' + encodeURIComponent(item.path));
+                const data = await r.json();
+                if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+                renderDetail(data);
+            } catch (e) {
+                body.innerHTML = '<div class="detail-message error">' + escapeHtml(String(e.message || e)) + '</div>';
+            }
+        }
+        function detailMsg(text, isError) {
+            const el = document.getElementById('detailMsg');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'detail-message' + (isError ? ' error' : '');
+        }
+        function renderDetail(d) {
+            const body = document.getElementById('modalBody');
+            const thumbUrl = d.has_poster ? '/api/thumbnail?path=' + encodeURIComponent(d.path) + '&size=400' : '';
+            const fullUrl = d.has_poster ? '/api/thumbnail?path=' + encodeURIComponent(d.path) + '&size=original' : '';
+            const posterHtml = thumbUrl
+                ? '<img class="poster-big" src="' + thumbUrl + '" data-full="' + fullUrl + '" alt="" title="' + t('films_lb_hint') + '">'
+                : '<div style="height:220px;display:flex;align-items:center;justify-content:center;font-size:48px;opacity:0.3;">&#128248;</div>';
+            const langs = (d.languages || []).map(l => '<span class="lang-flag">' + escapeHtml(String(l).toUpperCase()) + '</span>').join(' ')
+                || '<span class="lang-flag">' + t('films_lang_none') + '</span>';
+            const sourceKey = SOURCE_KEYS[d.source] || 'films_source_none';
+            const sourceHtml = t(sourceKey) + (d.video_source ? '<div class="detail-hint">' + escapeHtml(d.video_source) + '</div>' : '');
+            const reasonKey = REASON_KEYS[d.reason];
+            const reasonHtml = reasonKey ? t(reasonKey) : escapeHtml(String(d.reason || ''));
+            const posterBtn = d.tmdb_available
+                ? '<button id="detailPosterBtn" type="button">' + t('films_detail_poster') + '</button>'
+                : '<div class="detail-hint">' + t('films_detail_tmdb_missing') + '</div>';
+            body.innerHTML = '<div class="detail-layout">'
+                + '<div>' + posterHtml + '</div>'
+                + '<div class="detail-info">'
+                + '<div>' + statusBadge(d.status) + '</div>'
+                + '<label>' + t('films_detail_languages') + '</label><div>' + langs + '</div>'
+                + '<label>' + t('films_detail_source') + '</label><div>' + sourceHtml + '</div>'
+                + '<label>' + t('films_detail_reason') + '</label><div>' + reasonHtml + '</div>'
+                + '<label>' + t('films_modal_path') + '</label><div class="detail-hint">' + escapeHtml(d.path) + '</div>'
+                + '<label for="detailOverrideInput">' + t('films_detail_edit_languages') + '</label>'
+                + '<input type="text" id="detailOverrideInput" value="' + escapeHtml((d.languages || []).join(', ')) + '" placeholder="en, cs" autocomplete="off">'
+                + '<div class="row">'
+                + '<button id="detailSaveBtn" type="button">' + t('films_detail_save') + '</button>'
+                + '<button id="detailClearBtn" type="button">' + t('films_detail_clear') + '</button>'
+                + '<button id="detailPreviewBtn" type="button">' + t('films_modal_preview') + '</button>'
+                + posterBtn
+                + '<button id="detailResetBtn" type="button" class="danger">' + t('films_modal_reset') + '</button>'
+                + '</div>'
+                + '<div id="detailMsg" class="detail-message" role="status"></div>'
+                + '<div id="detailPreview"></div>'
+                + '<div class="poster-results" id="detailPosters"></div>'
+                + '</div></div>';
+            const input = document.getElementById('detailOverrideInput');
+            document.getElementById('detailSaveBtn').onclick = () => saveOverride(d.path, input.value);
+            document.getElementById('detailClearBtn').onclick = () => saveOverride(d.path, '');
+            document.getElementById('detailPreviewBtn').onclick = () => previewFlags(d.path, input.value, d);
+            document.getElementById('detailResetBtn').onclick = () => resetItem(d.path);
+            const posterBtnEl = document.getElementById('detailPosterBtn');
+            if (posterBtnEl) posterBtnEl.onclick = () => searchPosters(d, posterBtnEl);
+        }
+        function parseLangInput(value) {
+            return String(value || '').split(',').map(s => s.trim()).filter(Boolean);
+        }
+        async function saveOverride(path, value) {
+            try {
+                const r = await fetch('/api/override', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: path, languages: value }) });
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+                loadPage(); loadCounts();
+                if (detailItem) await openModal(detailItem);
+                detailMsg(t('films_detail_saved'));
+            } catch (e) { detailMsg(t('films_detail_err') + String(e.message || e), true); }
+        }
+        async function previewFlags(path, value, d) {
+            const btn = document.getElementById('detailPreviewBtn');
+            const langs = parseLangInput(value);
+            if (btn) btn.disabled = true;
+            try {
+                const r = await fetch('/api/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: path, languages: langs, use_video_audio: langs.length === 0 && d.source === 'video' }) });
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+                document.getElementById('detailPreview').innerHTML = '<img class="poster-big" style="margin-top:12px;" src="' + data.image + '" alt="">'
+                    + '<div class="detail-hint">' + t('films_detail_applied') + ' ' + escapeHtml((data.languages || []).join(', ')) + '</div>';
+            } catch (e) { detailMsg(t('films_detail_err') + String(e.message || e), true); }
+            finally { if (btn) btn.disabled = false; }
+        }
+        async function searchPosters(d, btn) {
+            const container = document.getElementById('detailPosters');
+            container.innerHTML = '<div class="detail-hint">' + t('films_detail_loading') + '</div>';
+            btn.disabled = true;
+            try {
+                const query = (detailItem ? detailItem.title : '') + (detailItem && detailItem.year ? ' (' + detailItem.year + ')' : '');
+                const r = await fetch('/api/poster/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: d.path, query: query, language: d.poster_language }) });
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+                const results = data.results || [];
+                if (!results.length) { container.innerHTML = '<div class="detail-hint">' + t('films_detail_no_results') + '</div>'; return; }
+                container.innerHTML = '';
+                for (const p of results) {
+                    const choice = document.createElement('button');
+                    choice.type = 'button'; choice.className = 'poster-choice';
+                    choice.innerHTML = '<img src="' + p.thumbnail + '" loading="lazy" alt="">'
+                        + '<div class="detail-hint">' + escapeHtml(p.title) + (p.year ? ' (' + escapeHtml(p.year) + ')' : '') + '</div>';
+                    choice.onclick = () => downloadPoster(d.path, p.full_url);
+                    container.appendChild(choice);
+                }
+            } catch (e) { container.innerHTML = '<div class="detail-message error">' + escapeHtml(t('films_detail_err') + String(e.message || e)) + '</div>'; }
+            finally { btn.disabled = false; }
+        }
+        async function downloadPoster(path, url) {
+            detailMsg('');
+            try {
+                const r = await fetch('/api/poster/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: path, poster_url: url }) });
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+                loadPage();
+                if (detailItem) await openModal(detailItem);
+                detailMsg(t('films_detail_poster_set'));
+            } catch (e) { detailMsg(t('films_detail_err') + String(e.message || e), true); }
+        }
+        let lbScale = 1, lbTx = 0, lbTy = 0, lbFitMode = true, lbDrag = null;
+        function openLightbox(src) {
+            const img = document.getElementById('lightboxImg');
+            img.src = src;
+            document.getElementById('lightbox').classList.add('open');
+            lbScale = 1; lbTx = 0; lbTy = 0; lbFitMode = true; lbDrag = null;
+            if (img.complete && img.naturalWidth) fitLightbox();
+            else img.onload = fitLightbox;
+        }
+        function closeLightbox() {
+            const el = document.getElementById('lightbox');
+            if (!el.classList.contains('open')) return;
+            el.classList.remove('open');
+            document.getElementById('lightboxImg').src = '';
+            lbDrag = null;
+        }
+        function applyLightbox() {
+            document.getElementById('lightboxImg').style.transform =
+                'translate(' + lbTx + 'px,' + lbTy + 'px) scale(' + lbScale + ')';
+            document.getElementById('lbZoomLabel').textContent = Math.round(lbScale * 100) + '%';
+        }
+        function fitLightbox() {
+            const img = document.getElementById('lightboxImg');
+            const stage = document.getElementById('lightboxStage');
+            if (!img.naturalWidth || !stage.clientWidth || !stage.clientHeight) return;
+            lbFitMode = true; lbTx = 0; lbTy = 0;
+            lbScale = Math.min(stage.clientWidth / img.naturalWidth, stage.clientHeight / img.naturalHeight, 1) || 1;
+            applyLightbox();
+        }
+        function zoomLightbox(next, clientX, clientY) {
+            const stage = document.getElementById('lightboxStage');
+            const rect = stage.getBoundingClientRect();
+            const cx = (clientX != null ? clientX : rect.left + rect.width / 2) - (rect.left + rect.width / 2);
+            const cy = (clientY != null ? clientY : rect.top + rect.height / 2) - (rect.top + rect.height / 2);
+            const prev = lbScale;
+            const target = Math.min(8, Math.max(0.05, next));
+            if (Math.abs(target - prev) < 0.0001) return;
+            lbTx = cx - (cx - lbTx) * (target / prev);
+            lbTy = cy - (cy - lbTy) * (target / prev);
+            lbScale = target; lbFitMode = false;
+            applyLightbox();
+        }
+        document.getElementById('lbZoomIn').onclick = () => zoomLightbox(lbScale * 1.25);
+        document.getElementById('lbZoomOut').onclick = () => zoomLightbox(lbScale / 1.25);
+        document.getElementById('lbFit').onclick = fitLightbox;
+        document.getElementById('lbClose').onclick = closeLightbox;
+        document.getElementById('lightbox').addEventListener('click', (e) => {
+            if (e.target.id === 'lightbox' || e.target.id === 'lightboxStage') closeLightbox();
+        });
+        const lbStage = document.getElementById('lightboxStage');
+        lbStage.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            zoomLightbox(lbScale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
+        }, { passive: false });
+        lbStage.addEventListener('dblclick', () => { if (lbFitMode) zoomLightbox(1); else fitLightbox(); });
+        lbStage.addEventListener('pointerdown', (e) => {
+            lbDrag = { x: e.clientX, y: e.clientY, tx: lbTx, ty: lbTy };
+            lbStage.classList.add('dragging');
+            try { lbStage.setPointerCapture(e.pointerId); } catch {}
+        });
+        lbStage.addEventListener('pointermove', (e) => {
+            if (!lbDrag) return;
+            lbTx = lbDrag.tx + (e.clientX - lbDrag.x);
+            lbTy = lbDrag.ty + (e.clientY - lbDrag.y);
+            lbFitMode = false;
+            applyLightbox();
+        });
+        const lbEnd = () => { lbDrag = null; lbStage.classList.remove('dragging'); };
+        lbStage.addEventListener('pointerup', lbEnd);
+        lbStage.addEventListener('pointercancel', lbEnd);
+        window.addEventListener('resize', () => { if (lbFitMode) fitLightbox(); });
+
+        function closeModal() { document.getElementById('detailModal').classList.remove('open'); detailItem = null; }
+        document.addEventListener('keydown', (e) => {
+            const lbOpen = document.getElementById('lightbox').classList.contains('open');
+            if (e.key === 'Escape') {
+                if (lbOpen) { closeLightbox(); return; }
+                closeModal();
+                return;
+            }
+            if (lbOpen) {
+                if (e.key === '+' || e.key === '=') zoomLightbox(lbScale * 1.25);
+                else if (e.key === '-' || e.key === '_') zoomLightbox(lbScale / 1.25);
+                else if (e.key === '0') fitLightbox();
+            }
+        });
+        document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeModal(); });
+        document.getElementById('modalBody').addEventListener('click', (e) => {
+            const target = e.target;
+            if (target && target.classList && target.classList.contains('poster-big')) {
+                openLightbox(target.dataset.full || target.src);
+            }
+        });
+        async function resetItem(path) {
+            if (!confirm('Reset EXIF marker for ' + path + '?')) return;
+            try {
+                const r = await fetch('/api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: path }) });
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+                loadPage(); loadCounts();
+                if (detailItem) await openModal(detailItem);
+                detailMsg(t('films_detail_reset_done'));
+            } catch (e) { detailMsg(t('films_detail_err') + String(e.message || e), true); }
+        }
+        let searchTimer = null;
+        document.getElementById('searchInput').addEventListener('input', (e) => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { searchTerm = e.target.value.trim(); currentPage = 1; loadPage(); }, 250); });
+        document.getElementById('sortSelect').addEventListener('change', (e) => { activeSort = e.target.value; currentPage = 1; loadPage(); });
+        document.getElementById('dirToggle').addEventListener('click', (e) => { sortAsc = !sortAsc; e.target.textContent = sortAsc ? t('films_sort_asc') : t('films_sort_desc'); loadPage(); });
+        document.querySelectorAll('.stat-pill').forEach(p => { p.addEventListener('click', () => { document.querySelectorAll('.stat-pill').forEach(x => x.classList.remove('active')); p.classList.add('active'); activeStatus = p.getAttribute('data-status') || ''; currentPage = 1; loadPage(); }); });
+        document.getElementById('prevPage').onclick = () => { currentPage--; loadPage(); };
+        document.getElementById('nextPage').onclick = () => { currentPage++; loadPage(); };
+        applyI18n(); loadCounts(); loadPage();
+    </script>
+</body>
+</html>

@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="page_title">Language Tagger V2 | Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0c111b;
+            --surface: #1a2332;
+            --surface-alt: #1e2a3d;
+            --border: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --primary: #4b8bff;
+            --primary-hover: #6ba0ff;
+            --primary-dim: rgba(75, 139, 255, 0.12);
+            --danger: #f05050;
+            --danger-hover: #ff6b6b;
+            --success: #3ecf8e;
+            --warning: #f0ad4e;
+            --text: #e8edf5;
+            --text-dim: #8892a8;
+            --text-muted: #5a647b;
+            --radius: 8px;
+            --radius-lg: 12px;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        :root.light {
+            --bg: #f0f2f5;
+            --surface: #ffffff;
+            --surface-alt: #f5f7fa;
+            --border: rgba(0, 0, 0, 0.08);
+            --border-hover: rgba(0, 0, 0, 0.15);
+            --primary: #3b7de6;
+            --primary-hover: #2968cc;
+            --primary-dim: rgba(59, 125, 230, 0.08);
+            --danger: #d63638;
+            --danger-hover: #b32d2e;
+            --success: #28a263;
+            --warning: #d4942b;
+            --text: #1d232e;
+            --text-dim: #4a5468;
+            --text-muted: #8b95a8;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .app { max-width: min(1920px, 98vw); margin: 0 auto; padding: 20px 24px 0; min-height: 100vh; display: flex; flex-direction: column; }
+        .topbar {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius-lg); margin-bottom: 20px;
+        }
+        .topbar-brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .topbar-brand .logo {
+            width: 28px; height: 28px; background: var(--primary); border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; color: #fff;
+        }
+        .topbar-brand h1 { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; }
+        .topbar-nav { display: flex; gap: 4px; flex: 1; justify-content: center; }
+        .topbar-nav a {
+            padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+            color: var(--text-dim); text-decoration: none; transition: all 0.15s;
+            white-space: nowrap; border: 1px solid transparent;
+        }
+        .topbar-nav a:hover { color: var(--text); background: var(--primary-dim); }
+        .topbar-nav a.active { color: var(--primary); background: var(--primary-dim); border-color: var(--primary); }
+        .topbar-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+        .topbar-actions a, .topbar-actions button {
+            padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+            color: var(--text-dim); background: transparent; border: 1px solid var(--border);
+            text-decoration: none; cursor: pointer; transition: all 0.15s;
+        }
+        .topbar-actions a:hover, .topbar-actions button:hover { color: var(--primary); border-color: var(--primary); }
+        .topbar-actions button.active { color: var(--primary); border-color: var(--primary); background: var(--primary-dim); }
+        .main { flex: 1; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+        .section {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px;
+        }
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px; flex-wrap: wrap; gap: 8px;
+        }
+        .section-title { font-size: 15px; font-weight: 600; color: var(--text); }
+        .section-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .section-divider { height: 1px; background: var(--border); margin: 16px 0; }
+        .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+        @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+        .form-group { margin-bottom: 14px; }
+        .form-group:last-child { margin-bottom: 0; }
+        .form-label { display: block; font-size: 12px; font-weight: 500; color: var(--text-dim); margin-bottom: 5px; }
+        input[type="text"], input[type="number"], input[type="password"], input[type="time"], input[type="date"], select {
+            width: 100%; padding: 8px 12px; background: var(--bg);
+            border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+            font-size: 13px; font-family: var(--font); outline: none; transition: border-color 0.15s;
+        }
+        .history-filters select, .history-filters input[type="date"] { width: auto; padding: 4px 8px; font-size: 12px; }
+        .history-note { font-size: 11px; color: var(--text-muted); max-width: 320px; word-break: break-word; }
+        input:focus, select:focus { border-color: var(--primary); }
+        :root.light input, :root.light select { background: #fff; }
+        .form-row { display: flex; gap: 12px; align-items: center; }
+        .form-row .form-group { flex: 1; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+            font-family: var(--font); cursor: pointer; border: 1px solid transparent;
+            transition: all 0.15s; white-space: nowrap; user-select: none;
+            background: var(--primary); color: #fff;
+        }
+        .btn:hover:not(:disabled) { background: var(--primary-hover); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .btn-ghost { background: transparent; color: var(--text-dim); border-color: var(--border); }
+        .btn-ghost:hover:not(:disabled) { color: var(--text); background: var(--primary-dim); border-color: var(--border-hover); }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+        .dir-list {
+            display: flex; flex-wrap: wrap; gap: 6px; padding: 10px;
+            min-height: 38px; max-height: 150px; overflow-y: auto;
+            background: var(--bg); border: 1px dashed var(--border); border-radius: 6px;
+            align-items: flex-start; align-content: flex-start; margin-bottom: 10px;
+        }
+        .dir-list:empty::after { content: 'No folders added yet'; color: var(--text-muted); font-size: 12px; font-style: italic; opacity: 0.6; padding: 4px 2px; }
+        .dir-chip {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 8px 4px 6px; background: var(--primary-dim);
+            border: 1px solid rgba(75, 139, 255, 0.2); border-radius: 5px;
+            font-size: 12px; font-family: 'SF Mono', 'Consolas', monospace;
+            color: var(--text); max-width: 100%; animation: chipIn 0.2s ease-out;
+        }
+        @keyframes chipIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+        .dir-chip__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        .dir-chip__remove {
+            flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+            width: 16px; height: 16px; border-radius: 50%; background: transparent;
+            border: none; color: var(--text-muted); cursor: pointer; font-size: 13px;
+            line-height: 1; transition: all 0.12s; padding: 0;
+        }
+        .dir-chip__remove:hover { background: rgba(240, 80, 80, 0.2); color: var(--danger); }
+        .browse-bar {
+            display: flex; gap: 4px; background: var(--bg);
+            border: 1px solid var(--border); border-radius: 6px; padding: 4px; transition: border-color 0.2s;
+        }
+        .browse-bar:focus-within { border-color: var(--primary); }
+        .browse-bar__btn { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: transparent; border: none; border-radius: 5px; color: var(--text-dim); cursor: pointer; font-size: 15px; transition: all 0.15s; }
+        .browse-bar__btn:hover { background: var(--primary-dim); color: var(--primary); }
+        .browse-bar__input { flex: 1; min-width: 0; padding: 6px 10px; background: transparent; border: none; color: var(--text); font-size: 13px; font-family: 'SF Mono', 'Consolas', monospace; outline: none; }
+        .browse-bar__input::placeholder { color: var(--text-muted); opacity: 0.5; }
+        .browse-bar__add { flex: 0 0 auto; padding: 0 14px; height: 32px; font-size: 12px; font-weight: 500; border-radius: 5px; background: var(--primary); color: #fff; border: none; cursor: pointer; transition: background 0.15s; }
+        .browse-bar__add:hover { background: var(--primary-hover); }
+        .cron-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+        .cron-mode-btn { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 12px; color: var(--text-dim); transition: all 0.15s; user-select: none; }
+        .cron-mode-btn:hover { border-color: var(--primary); }
+        .cron-mode-btn input[type="radio"] { display: none; }
+        .cron-mode-btn.selected { background: var(--primary-dim); border-color: var(--primary); color: var(--primary); }
+        .day-grid { display: flex; gap: 4px; flex-wrap: wrap; }
+        .day-btn { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; color: var(--text-dim); transition: all 0.15s; user-select: none; }
+        .day-btn input[type="checkbox"] { display: none; }
+        .day-btn:has(input:checked) { background: var(--primary-dim); border-color: var(--primary); color: var(--primary); }
+        .day-btn:hover { border-color: var(--primary); }
+        .table-container { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); max-height: 70vh; min-height: 280px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { padding: 8px 10px; text-align: left; font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; background: var(--surface-alt); z-index: 1; }
+        th:hover { color: var(--text); }
+        th .sort-icon { margin-left: 4px; font-size: 9px; opacity: 0.4; }
+        th.active-sort { color: var(--primary); }
+        th.active-sort .sort-icon { opacity: 1; color: var(--primary); }
+        td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(75, 139, 255, 0.03); }
+        .table-search { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+        .table-search input { flex: 1; padding: 6px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; outline: none; font-family: var(--font); }
+        .table-search input:focus { border-color: var(--primary); }
+        .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .badge-pending { background: rgba(75, 139, 255, 0.15); color: var(--primary); }
+        .badge-done { background: rgba(62, 207, 142, 0.15); color: var(--success); }
+        .badge-noposter { background: rgba(240, 80, 80, 0.15); color: var(--danger); }
+        .badge-nolang { background: rgba(240, 173, 78, 0.15); color: var(--warning); }
+        .badge-detail { font-size: 11px; color: var(--text-muted); margin-top: 3px; line-height: 1.3; }
+        .lang-tag { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; background: rgba(75, 139, 255, 0.1); color: var(--primary); border: 1px solid rgba(75, 139, 255, 0.2); }
+        .sub-detail-season { display: flex; align-items: flex-start; gap: 6px; padding: 3px 0; }
+        .sub-detail-season-name { font-size: 11px; color: var(--text-dim); min-width: 76px; padding-top: 3px; flex-shrink: 0; }
+        .sub-detail-chips { display: flex; flex-wrap: wrap; gap: 3px; max-height: 132px; overflow-y: auto; }
+        .sub-detail-chip { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-family: monospace; cursor: default; white-space: nowrap; }
+        .sub-detail-chip.pending { background: rgba(75, 139, 255, 0.15); color: var(--primary); }
+        .sub-detail-chip.done { background: rgba(62, 207, 142, 0.15); color: var(--success); }
+        .sub-detail-chip.muted { background: rgba(128, 128, 128, 0.12); color: var(--text-muted); }
+        .sub-detail-chip.fail { background: rgba(240, 80, 80, 0.2); color: #f87171; }
+        .lang-tag-override { background: rgba(139, 92, 246, 0.12); color: #a78bfa; border-color: rgba(139, 92, 246, 0.25); }
+        :root.light .lang-tag-override { color: #7c3aed; }
+        .thumb { width: 40px; height: 56px; border-radius: 4px; object-fit: cover; display: block; cursor: pointer; background: var(--bg); transition: transform 0.15s; border: 1px solid var(--border); }
+        .thumb:hover { transform: scale(1.08); }
+        .summary-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; padding: 8px 10px; background: var(--bg); border-radius: 6px; border: 1px solid var(--border); }
+        .summary-bar:empty { display: none; }
+        .stat-pill { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; user-select: none; }
+        .stat-pill:hover { filter: brightness(1.15); }
+        .stat-pill.active { outline: 2px solid currentColor; outline-offset: 1px; }
+        .stat-pill-total { background: rgba(90, 100, 123, 0.15); color: var(--text-dim); }
+        .stat-pill-pending { background: rgba(75, 139, 255, 0.15); color: var(--primary); }
+        .stat-pill-done { background: rgba(62, 207, 142, 0.15); color: var(--success); }
+        .stat-pill-noposter { background: rgba(240, 80, 80, 0.15); color: var(--danger); }
+        .stat-pill-nolang { background: rgba(240, 173, 78, 0.15); color: var(--warning); }
+        .log-container { background: #080c14; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; height: 200px; overflow-y: auto; font-family: 'SF Mono', 'Consolas', monospace; font-size: 12px; color: var(--success); }
+        :root.light .log-container { background: #f5f7fa; }
+        .log-line { display: flex; gap: 6px; align-items: baseline; line-height: 1.45; }
+        .log-line.hidden { display: none; }
+        .log-lvl { display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 3px; text-transform: uppercase; flex-shrink: 0; letter-spacing: 0.04em; font-family: 'SF Mono', 'Consolas', monospace; }
+        .log-lvl-error { background: rgba(240, 80, 80, 0.2); color: #f87171; }
+        .log-lvl-warn { background: rgba(240, 173, 78, 0.2); color: #fbbf24; }
+        .log-lvl-info { background: rgba(75, 139, 255, 0.18); color: #60a5fa; }
+        .log-lvl-success { background: rgba(62, 207, 142, 0.18); color: #34d399; }
+        .log-lvl-debug { background: rgba(90, 100, 123, 0.12); color: #64748b; }
+        .log-ts { opacity: 0.35; font-size: 11px; flex-shrink: 0; }
+        .log-txt { word-break: break-all; }
+        .log-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px; }
+        .log-bar label { font-size: 12px; color: var(--text-dim); font-weight: 500; }
+        .log-actions { display: flex; gap: 4px; align-items: center; }
+        .log-actions input { width: 140px; padding: 4px 8px; font-size: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text); outline: none; font-family: var(--font); }
+        .log-actions input:focus { border-color: var(--primary); }
+        #processingProgress { display: none; margin-top: 16px; }
+        .progress-track { background: var(--bg); border-radius: 4px; overflow: hidden; height: 5px; }
+        .progress-fill { height: 100%; border-radius: 4px; width: 0%; transition: width 0.3s ease; background: var(--primary); }
+        .progress-fill-scan { background: #a78bfa; }
+        .progress-info { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; color: var(--text-dim); }
+        .controls { display: flex; gap: 8px; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--border); margin-top: 20px; }
+        .footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-bottom: none; border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); font-size: 12px; color: var(--text-dim); flex-wrap: wrap; position: sticky; bottom: 0; z-index: 50; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .main { padding-bottom: 16px; }
+        .footer-left { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .footer-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: rgba(90, 100, 123, 0.12); color: var(--text-dim); font-weight: 600; font-size: 12px; }
+        .footer-pill.running { background: rgba(62, 207, 142, 0.15); color: var(--success); animation: pulse 1.4s ease-in-out infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
+        .modal.open { display: flex; }
+        .modal-content { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; max-width: 90%; max-height: 90%; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); animation: modalIn 0.2s ease-out; }
+        @keyframes modalIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-shrink: 0; }
+        .modal-header h2 { font-size: 16px; font-weight: 600; margin: 0; }
+        .modal-close { background: transparent; color: var(--text-dim); border: none; cursor: pointer; font-size: 22px; line-height: 1; padding: 2px 8px; border-radius: 4px; transition: all 0.12s; }
+        .modal-close:hover { background: rgba(240, 80, 80, 0.12); color: var(--danger); }
+        .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); flex-shrink: 0; }
+        #toastContainer { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column-reverse; gap: 6px; z-index: 9999; pointer-events: none; }
+        .toast { pointer-events: all; padding: 10px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 500; animation: toastIn 0.2s ease-out; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); max-width: 340px; word-break: break-word; }
+        .toast-info { background: #1e3a8a; color: #bfdbfe; }
+        .toast-success { background: #064e3b; color: #a7f3d0; }
+        .toast-warning { background: #78350f; color: #fef3c7; }
+        .toast-error { background: #7f1d1d; color: #fecaca; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
+        .override-editor { margin-top: 4px; padding: 6px; background: var(--bg); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 5px; }
+        .edit-tag { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(139, 92, 246, 0.3); color: #a78bfa; border-radius: 4px; font-size: 11px; font-weight: 700; }
+        .edit-tag-remove { cursor: pointer; opacity: 0.6; font-size: 13px; line-height: 1; }
+        .edit-tag-remove:hover { opacity: 1; color: var(--danger); }
+        .poster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; max-height: 55vh; overflow-y: auto; padding-right: 4px; }
+        .poster-card { cursor: pointer; border-radius: 6px; overflow: hidden; border: 2px solid transparent; transition: all 0.15s; background: var(--bg); }
+        .poster-card:hover { border-color: var(--primary); }
+        .poster-card.selected { border-color: var(--success); }
+        .poster-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; min-height: 120px; background: var(--bg); }
+        .poster-card-info { font-size: 10px; padding: 4px 6px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(0,0,0,0.4); }
+        #logModal .modal-content { width: 94vw; max-width: 94vw; height: 88vh; max-height: 88vh; }
+        #logModalContainer { flex: 1; min-height: 0; overflow-y: auto; font-family: 'SF Mono', 'Consolas', monospace; font-size: 12px; background: #080c14; color: var(--success); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
+        :root.light #logModalContainer { background: #f5f7fa; }
+        .log-filter-bar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+        .log-filter-bar input { flex: 1; min-width: 140px; padding: 5px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; color: var(--text); font-size: 12px; outline: none; font-family: var(--font); }
+        .log-filter-bar input:focus { border-color: var(--primary); }
+        .log-filter-btn { padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 800; cursor: pointer; border: 1px solid transparent; transition: all 0.12s; user-select: none; letter-spacing: 0.03em; }
+        .log-filter-btn:hover { filter: brightness(1.15); }
+        .log-filter-btn.selected { outline: 2px solid currentColor; outline-offset: 1px; }
+        .browse-dialog { width: 680px; max-width: 95vw; max-height: 80vh; }
+        .browse-path { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .browse-path input { flex: 1; padding: 7px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: 'SF Mono', 'Consolas', monospace; font-size: 13px; outline: none; }
+        .browse-path input:focus { border-color: var(--primary); }
+        .browse-breadcrumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; padding: 6px 8px; margin-bottom: 8px; background: var(--bg); border-radius: 5px; overflow-x: auto; scrollbar-width: none; }
+        .browse-breadcrumbs::-webkit-scrollbar { display: none; }
+        .browse-crumb { display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 4px; font-size: 12px; color: var(--text-dim); cursor: pointer; background: transparent; border: none; transition: all 0.1s; white-space: nowrap; font-family: 'SF Mono', 'Consolas', monospace; }
+        .browse-crumb:hover { background: var(--primary-dim); color: var(--primary); }
+        .browse-crumb.active { color: var(--primary); font-weight: 600; cursor: default; }
+        .browse-crumb.active:hover { background: transparent; }
+        .browse-sep { color: var(--text-muted); opacity: 0.35; font-size: 11px; user-select: none; }
+        .browse-panes { display: flex; gap: 8px; flex: 1; min-height: 0; margin-bottom: 8px; }
+        .browse-sidebar { flex: 0 0 120px; min-width: 90px; max-width: 130px; overflow-y: auto; border-right: 1px solid var(--border); padding-right: 6px; display: flex; flex-direction: column; gap: 2px; }
+        .browse-listing { flex: 1; overflow-y: auto; min-width: 0; min-height: 200px; }
+        .browse-shortcut { display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 5px; cursor: pointer; font-size: 12px; transition: background 0.08s; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .browse-shortcut:hover { background: var(--primary-dim); color: var(--primary); }
+        .browse-row { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 5px; cursor: pointer; transition: background 0.06s; font-size: 13px; }
+        .browse-row:hover { background: var(--primary-dim); }
+        .browse-row.selected, .browse-row:focus { background: var(--primary-dim); outline: none; }
+        .browse-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .browse-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); flex-shrink: 0; }
+        .browse-foot-path { font-family: monospace; font-size: 11px; color: var(--text-dim); background: var(--bg); padding: 4px 8px; border-radius: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .browse-tag { font-size: 9px; padding: 2px 6px; border-radius: 3px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; background: rgba(62, 207, 142, 0.15); color: var(--success); }
+        .placement-workspace { position: relative; line-height: 0; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+        .placement-workspace img { max-height: 50vh; display: block; user-select: none; -webkit-user-drag: none; }
+        @media (max-width: 768px) {
+            .app { padding: 12px; }
+            .topbar { flex-wrap: wrap; padding: 10px 12px; }
+            .topbar-nav { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; padding-bottom: 4px; }
+            .grid-2 { grid-template-columns: 1fr; }
+            .controls { flex-direction: column; }
+            .controls .btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+
+    <header class="topbar">
+        <div class="topbar-brand">
+            <div class="logo">LT</div>
+            <h1 data-i18n="app_title">Language Tagger V2</h1>
+        </div>
+        <nav class="topbar-nav">
+            <a class="active" data-tab="settings" href="#" onclick="switchTab('settings'); return false;"><span data-i18n="tab_settings">Settings</span></a>
+            <a data-tab="subtitles" href="#" onclick="switchTab('subtitles'); return false;"><span data-i18n="tab_subtitles">Subtitles</span></a>
+            <a data-tab="webhooks" href="#" onclick="switchTab('webhooks'); return false;"><span data-i18n="tab_webhooks">Webhooks</span></a>
+            <a data-tab="run" href="#" onclick="switchTab('run'); return false;"><span data-i18n="tab_run">Check &amp; Run</span></a>
+            <a data-tab="logs" href="#" onclick="switchTab('logs'); return false;"><span data-i18n="tab_logs">Logs</span></a>
+        </nav>
+        <div class="topbar-actions">
+            <a href="/films" id="btn-films-link" data-i18n="nav_films">Films</a>
+            <button id="btn-lang-cs" onclick="setLanguage('cs')">CZ</button>
+            <button id="btn-lang-en" class="active" onclick="setLanguage('en')">EN</button>
+            <button id="themeToggleBtn" onclick="toggleTheme()" title="Toggle theme">&#9790;</button>
+        </div>
+    </header>
+
+    <main class="main">
+
+        <div id="tab-settings" class="tab-panel active">
+            <div class="grid-2">
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-title" data-i18n="folders_title">Scanned Folders</span>
+                    </div>
+                    <ul class="dir-list" id="dirList"></ul>
+                    <div class="browse-bar">
+                        <button class="browse-bar__btn" onclick="openBrowseModal()" title="Browse folders">&#128193;</button>
+                        <input type="text" id="newDir" class="browse-bar__input" placeholder="Type path or browse&#8230;" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addDir();}">
+                        <button class="browse-bar__add" onclick="addDir()" data-i18n="btn_add">+ Add</button>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-title" data-i18n="settings_title">Overlay Settings</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" data-i18n="settings_folder">Flags Folder (Overlays)</label>
+                        <input type="text" id="overlayDir" value="{{ config.get('overlay_dir', './overlay') }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="tmdb_api_label">TMDB API Key</span>
+                            <span style="font-size:11px; color:var(--text-muted);">
+                                (<span data-i18n="tmdb_api_hint">poster download</span> &mdash;
+                                <a href="https://www.themoviedb.org/settings/api" target="_blank" style="color:var(--primary);" data-i18n="tmdb_api_free">get it free</a>)
+                            </span>
+                        </label>
+                        <input type="password" id="tmdbApiKey" autocomplete="off"
+                            data-i18n-placeholder="tmdb_api_placeholder" placeholder="Paste TMDB API key&#8230;"
+                            value="{{ config.get('tmdb_api_key', '') }}" onchange="saveConfig()">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" data-i18n="poster_lang_label">Poster Language</label>
+                        <select id="posterLang" onchange="saveConfig()">
+                            {% for code, label in [('cs-CZ','Czech (cs-CZ)'),('en-US','English (en-US)'),('sk-SK','Slovak (sk-SK)'),('de-DE','German (de-DE)'),('fr-FR','French (fr-FR)'),('es-ES','Spanish (es-ES)'),('it-IT','Italian (it-IT)'),('pl-PL','Polish (pl-PL)'),('ja-JP','Japanese (ja-JP)'),('ko-KR','Korean (ko-KR)'),('pt-BR','Portuguese (pt-BR)'),('ru-RU','Russian (ru-RU)'),('zh-CN','Chinese (zh-CN)')] %}
+                            <option value="{{ code }}"{% if config.get('poster_language', 'cs-CZ') == code %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <span style="font-size:10px; color:var(--text-muted);" data-i18n="poster_lang_hint">Language used when a missing poster is downloaded automatically from TMDB (also the default in the poster picker).</span>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" data-i18n="settings_size">Flag Size (%)</label>
+                            <input type="number" id="flagSize" value="{{ config.get('visualization', {}).get('flag_width_percent', 20) }}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" data-i18n="settings_workers">CPU Threads</label>
+                            <input type="number" id="workers" value="{{ config.get('processing', {}).get('max_workers', 8) }}">
+                        </div>
+                    </div>
+
+                    <div class="section-divider"></div>
+
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <span class="section-title" data-i18n="settings_cron_title">Automatic Schedule (Cron)</span>
+                            <span id="cronNextRun" style="font-size:11px; color:var(--text-dim);"></span>
+                        </div>
+                        <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;" data-i18n="cron_poster_hint">Folders missing a poster get one downloaded automatically from TMDB right before the flags are applied.</p>
+                        {% set cron_mode = 'off' if not config.get('cron', {}).get('enabled') else config.get('cron', {}).get('mode', 'daily') %}
+                        <div class="cron-grid">
+                            <label class="cron-mode-btn{% if cron_mode == 'off' %} selected{% endif %}">
+                                <input type="radio" name="cronMode" value="off" {% if cron_mode == 'off' %}checked{% endif %} onchange="onCronModeChange()">
+                                <span data-i18n="cron_mode_off">Disabled</span>
+                            </label>
+                            <label class="cron-mode-btn{% if cron_mode == 'daily' %} selected{% endif %}">
+                                <input type="radio" name="cronMode" value="daily" {% if cron_mode == 'daily' %}checked{% endif %} onchange="onCronModeChange()">
+                                <span data-i18n="cron_mode_daily">Once a day</span>
+                            </label>
+                            <label class="cron-mode-btn{% if cron_mode == 'times' %} selected{% endif %}">
+                                <input type="radio" name="cronMode" value="times" {% if cron_mode == 'times' %}checked{% endif %} onchange="onCronModeChange()">
+                                <span data-i18n="cron_mode_times">Multiple times</span>
+                            </label>
+                            <label class="cron-mode-btn{% if cron_mode == 'interval' %} selected{% endif %}">
+                                <input type="radio" name="cronMode" value="interval" {% if cron_mode == 'interval' %}checked{% endif %} onchange="onCronModeChange()">
+                                <span data-i18n="cron_mode_interval">Every N hours</span>
+                            </label>
+                        </div>
+                        <div id="cronDailySection" style="display:{{ 'block' if cron_mode == 'daily' else 'none' }};">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label" data-i18n="cron_time_label">Run time</label>
+                                <input type="time" id="cronTime" value="{{ config.get('cron', {}).get('time', '02:00') }}">
+                            </div>
+                        </div>
+                        <div id="cronTimesSection" style="display:{{ 'block' if cron_mode == 'times' else 'none' }};">
+                            <label class="form-label" data-i18n="cron_times_label">Run times</label>
+                            <div id="cronTimesList" style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px; min-height:1rem;"></div>
+                            <div class="form-row" style="align-items:center;">
+                                <input type="time" id="cronTimesInput" style="flex:1;">
+                                <button class="btn btn-sm" onclick="cronTimesAdd()" data-i18n="btn_add">Add</button>
+                            </div>
+                        </div>
+                        <div id="cronIntervalSection" style="display:{{ 'block' if cron_mode == 'interval' else 'none' }};">
+                            <div class="form-row" style="max-width:200px;">
+                                <label class="form-label" style="white-space:nowrap; margin:0;" data-i18n="cron_interval_label">Every</label>
+                                <input type="number" id="cronIntervalHours" min="1" max="168" value="{{ config.get('cron', {}).get('interval_hours', 6) }}" onchange="saveConfig()">
+                                <span class="form-label" style="margin:0;" data-i18n="cron_interval_unit">hours</span>
+                            </div>
+                        </div>
+                        <div id="cronDaysSection" style="display:{{ 'block' if cron_mode in ['daily', 'times'] else 'none' }}; margin-top:10px;">
+                            <label class="form-label" data-i18n="cron_days_label">Days of week</label>
+                            <div class="day-grid">
+                                {% for day, _ in [('mon',''),('tue',''),('wed',''),('thu',''),('fri',''),('sat',''),('sun','')] %}
+                                <label class="day-btn">
+                                    <input type="checkbox" class="cron-day-chk" value="{{ day }}"
+                                        {% if day in config.get('cron', {}).get('days', ['mon','tue','wed','thu','fri','sat','sun']) %}checked{% endif %}
+                                        onchange="saveConfig()">
+                                    <span data-i18n="day_{{ day }}">{{ day|capitalize }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:16px; display:flex; gap:8px; flex-direction:column;">
+                        <button class="btn" style="width:100%;" onclick="handleForceSaveConfig()" data-i18n="btn_save_config">Save Configuration</button>
+                        <div class="form-row">
+                            <button class="btn btn-ghost" style="flex:1;" onclick="openPlacementModal()" data-i18n="btn_visual_placement">Visual Flag Placement</button>
+                            <button class="btn btn-ghost" style="flex:1;" onclick="previewFirst()" data-i18n="btn_quick_preview">Quick Preview</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-subtitles" class="tab-panel">
+            <div class="grid-2">
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-title" data-i18n="sub_source_folders">Source Folders</span>
+                    </div>
+                    <ul class="dir-list" id="subSourceDirsList"></ul>
+                    <div class="browse-bar" style="margin-bottom:10px;">
+                        <button class="browse-bar__btn" onclick="openBrowseModal()" title="Browse">&#128193;</button>
+                        <input type="text" id="subSourceDirInput" class="browse-bar__input" data-i18n-placeholder="sub_source_placeholder" placeholder="/path/to/tv_shows&#8230;" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();subAddSourceDir();}">
+                        <button class="browse-bar__add" onclick="subAddSourceDir()" data-i18n="btn_add">+ Add</button>
+                    </div>
+
+                    <div style="margin-top:8px;">
+                        <button class="btn" style="width:100%; background:var(--success);" onclick="subScan()" data-i18n="sub_scan_btn">&#9654; Scan All Sources</button>
+                    </div>
+
+                    <div class="section-divider"></div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" data-i18n="sub_source_lang">Source language</label>
+                            <select id="subSourceLang" onchange="subSaveConfig()">
+                                <option value="eng">English (eng)</option>
+                                <option value="ces">Czech (ces)</option>
+                                <option value="fre">French (fre)</option>
+                                <option value="ger">German (ger)</option>
+                                <option value="spa">Spanish (spa)</option>
+                                <option value="ita">Italian (ita)</option>
+                                <option value="jpn">Japanese (jpn)</option>
+                                <option value="kor">Korean (kor)</option>
+                                <option value="rus">Russian (rus)</option>
+                                <option value="pol">Polish (pol)</option>
+                                <option value="por">Portuguese (por)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" data-i18n="sub_target_langs">Target languages</label>
+                            <input type="text" id="subTargetLangs" value="{{ config.get('subtitles', {}).get('target_languages', ['cs','ces'])|join(',') }}" onchange="subSaveConfig()">
+                            <span style="font-size:10px; color:var(--text-muted);" data-i18n="sub_target_hint">comma separated: cs,ces</span>
+                        </div>
+                    </div>
+
+                    <div class="section-divider"></div>
+
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <span class="section-title" data-i18n="sub_cron_title">Auto-Extraction (Cron)</span>
+                            <span id="subCronNextRun" style="font-size:11px; color:var(--text-dim);"></span>
+                        </div>
+                        <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;" data-i18n="sub_auto_desc">Shows added below will be scanned automatically on schedule.</p>
+                        <ul class="dir-list" id="subDirList" style="max-height:120px;"></ul>
+                        <div class="form-row">
+                            <input type="text" id="subNewDir" style="flex:1; font-size:11px;" data-i18n-placeholder="sub_browse_placeholder" placeholder="Paste show path&#8230;" onkeydown="if(event.key==='Enter'){event.preventDefault();subAddDir();}">
+                            <button class="btn btn-sm" onclick="subAddDir()" data-i18n="btn_add">+ Add</button>
+                            <button class="btn btn-ghost btn-sm" onclick="subAddFromScan()" data-i18n="sub_add_checked">+ Add Checked</button>
+                        </div>
+                        {% set sub_cron = config.get('subtitles', {}).get('cron', {}) %}
+                        {% set sub_cron_mode = 'off' if not sub_cron.get('enabled') else sub_cron.get('mode', 'daily') %}
+                        <div class="cron-grid" style="margin-top:10px;">
+                            <label class="cron-mode-btn{% if sub_cron_mode == 'off' %} selected{% endif %}">
+                                <input type="radio" name="subCronMode" value="off" {% if sub_cron_mode == 'off' %}checked{% endif %} onchange="subCronModeChange()">
+                                <span data-i18n="cron_mode_off">Disabled</span>
+                            </label>
+                            <label class="cron-mode-btn{% if sub_cron_mode == 'daily' %} selected{% endif %}">
+                                <input type="radio" name="subCronMode" value="daily" {% if sub_cron_mode == 'daily' %}checked{% endif %} onchange="subCronModeChange()">
+                                <span data-i18n="cron_mode_daily">Once a day</span>
+                            </label>
+                            <label class="cron-mode-btn{% if sub_cron_mode == 'interval' %} selected{% endif %}">
+                                <input type="radio" name="subCronMode" value="interval" {% if sub_cron_mode == 'interval' %}checked{% endif %} onchange="subCronModeChange()">
+                                <span data-i18n="cron_mode_interval">Every N hours</span>
+                            </label>
+                        </div>
+                        <div id="subCronDailySection" style="display:{{ 'block' if sub_cron_mode == 'daily' else 'none' }}; margin-top:6px;">
+                            <div class="form-row" style="max-width:200px;">
+                                <label class="form-label" style="margin:0;" data-i18n="cron_time_label">Run time</label>
+                                <input type="time" id="subCronTime" value="{{ sub_cron.get('time', '03:00') }}" onchange="subSaveConfig()">
+                            </div>
+                        </div>
+                        <div id="subCronIntervalSection" style="display:{{ 'block' if sub_cron_mode == 'interval' else 'none' }}; margin-top:6px;">
+                            <div class="form-row" style="max-width:200px;">
+                                <label class="form-label" style="margin:0;" data-i18n="cron_interval_label">Every</label>
+                                <input type="number" id="subCronIntervalHours" min="1" max="168" value="{{ sub_cron.get('interval_hours', 12) }}" onchange="subSaveConfig()">
+                                <span class="form-label" style="margin:0;">hours</span>
+                            </div>
+                        </div>
+                        <div id="subCronDaysSection" style="display:{{ 'block' if sub_cron_mode in ['daily', 'times'] else 'none' }}; margin-top:6px;">
+                            <label class="form-label" data-i18n="cron_days_label">Days of week</label>
+                            <div class="day-grid">
+                                {% for day, _ in [('mon',''),('tue',''),('wed',''),('thu',''),('fri',''),('sat',''),('sun','')] %}
+                                <label class="day-btn">
+                                    <input type="checkbox" class="sub-cron-day-chk" value="{{ day }}"
+                                        {% if day in sub_cron.get('days', ['mon','tue','wed','thu','fri','sat','sun']) %}checked{% endif %}
+                                        onchange="subSaveConfig()">
+                                    <span data-i18n="day_{{ day }}">{{ day|capitalize }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:12px;">
+                        <button class="btn" style="width:100%;" onclick="subSaveConfig().then(() => toast(t('alert_config_saved'), 'success'))" data-i18n="btn_save_config">Save Configuration</button>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-title" data-i18n="sub_results_title">Scan Results</span>
+                        <div class="section-actions">
+                            <span id="subCacheInfo" style="font-size:11px; color:var(--text-dim);"></span>
+                        </div>
+                    </div>
+                    <div id="subScanSummary" class="summary-bar" style="display:none;">
+                        <span class="stat-pill stat-pill-total" onclick="subSetTypeFilter('')" id="pill-sub-total"><span id="statSubShows">0</span> Total</span>
+                        <span class="stat-pill stat-pill-pending" onclick="subSetTypeFilter('tv')" id="pill-sub-tv"><span id="statSubTv">0</span> TV</span>
+                        <span class="stat-pill stat-pill-done" onclick="subSetTypeFilter('movie')" id="pill-sub-movie"><span id="statSubMv">0</span> Movies</span>
+                        <span class="stat-pill stat-pill-nolang"><span id="statSubActionable">0</span><span> Actionable</span></span>
+                    </div>
+                    <div class="table-search" style="margin-bottom:6px;">
+                        <input type="text" id="subSearch" data-i18n-placeholder="table_search_placeholder" placeholder="Filter&#8230;" oninput="subRenderTable()">
+                        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('subSearch').value=''; subRenderTable();">&times;</button>
+                    </div>
+                    <div id="subProgress" style="display:none; margin-bottom:8px;">
+                        <div class="progress-info"><span id="subProgressLabel" data-i18n="sub_extracting">Extracting subtitles&#8230;</span><span id="subProgressCount">0 / 0</span></div>
+                        <div class="progress-track"><div id="subProgressBar" class="progress-fill progress-fill-scan" style="width:0%;"></div></div>
+                    </div>
+                    <div id="subAnalyzeProgress" style="display:none; margin-bottom:8px;">
+                        <div class="progress-info"><span>Analyzing subtitles&#8230;</span></div>
+                        <div class="progress-track"><div class="progress-fill progress-fill-scan" style="width:100%; animation:pulse 1.4s ease-in-out infinite;"></div></div>
+                    </div>
+                    <div class="table-container" id="subTableWrapper" style="max-height:50vh;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:30px;"></th>
+                                    <th onclick="subSortTable('name')" id="subTh-name" style="cursor:pointer;"><span data-i18n="sub_th_show">Name</span><span class="sort-icon"></span></th>
+                                    <th style="width:70px;" onclick="subSortTable('count')" id="subTh-count" style="cursor:pointer;"><span data-i18n="sub_th_videos">Videos</span><span class="sort-icon"></span></th>
+                                    <th style="width:90px;" onclick="subSortTable('subs')" id="subTh-subs" style="cursor:pointer;">Subs / Src<span class="sort-icon"></span></th>
+                                    <th style="width:80px;" onclick="subSortTable('actionable')" id="subTh-actionable" style="cursor:pointer;"><span data-i18n="sub_th_actionable">Act.</span><span class="sort-icon"></span></th>
+                                    <th style="width:50px;">Auto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="subTableBody">
+                                <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-dim);" data-i18n="sub_table_empty">Add source folders and click 'Scan All Sources'.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="controls" style="margin-top:12px; display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn btn-ghost btn-sm" id="subAnalyzeAllBtn" onclick="subAnalyzeAll()" style="display:none;" data-i18n="sub_analyze_all">&#9881; Analyze All</button>
+                        <button class="btn btn-ghost btn-sm" id="subAnalyzeSelBtn" onclick="subAnalyzeSelected()" style="display:none;" data-i18n="sub_analyze_selected">&#9881; Analyze Sel.</button>
+                        <button class="btn" id="subExtractBtn" onclick="subExtractShows()" disabled data-i18n="sub_extract_selected">Extract Selected</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-webhooks" class="tab-panel">
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title" data-i18n="webhook_title">Webhook Integration (Radarr / Sonarr)</span>
+                </div>
+                <p style="font-size:13px; color:var(--text-dim); margin-bottom:16px;" data-i18n="webhook_desc">When a movie or series is added in Radarr / Sonarr, the webhook fires a POST request and language tagger runs automatically.</p>
+                <div class="form-group">
+                    <label class="form-label" data-i18n="webhook_token_label">API Token</label>
+                    <div class="form-row">
+                        <input type="text" id="webhookTokenDisplay" readonly style="flex:1; font-family:monospace; font-size:12px;" value="">
+                        <button class="btn btn-ghost btn-sm" onclick="copyWebhookToken()" data-i18n="btn_copy">Copy</button>
+                        <button class="btn btn-ghost btn-sm" onclick="regenerateWebhookToken()" data-i18n="webhook_regen">New token</button>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" data-i18n="webhook_endpoints_label">Webhook URLs</label>
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        <div class="form-row">
+                            <span style="width:50px; font-size:12px; font-weight:600; color:var(--text-dim);">Radarr</span>
+                            <input type="text" id="webhookUrlRadarr" readonly style="flex:1; font-family:monospace; font-size:12px;">
+                            <button class="btn btn-ghost btn-sm" onclick="copyWebhookUrl('radarr')">Copy</button>
+                        </div>
+                        <div class="form-row">
+                            <span style="width:50px; font-size:12px; font-weight:600; color:var(--text-dim);">Sonarr</span>
+                            <input type="text" id="webhookUrlSonarr" readonly style="flex:1; font-family:monospace; font-size:12px;">
+                            <button class="btn btn-ghost btn-sm" onclick="copyWebhookUrl('sonarr')">Copy</button>
+                        </div>
+                    </div>
+                    <p style="font-size:11px; color:var(--text-muted); margin-top:8px;" data-i18n="webhook_url_hint">Set these URLs in Radarr / Sonarr &rarr; Settings &rarr; Connect &rarr; Webhook. Method: <strong>POST</strong>. Add header <code>X-Api-Key: &lt;token&gt;</code>.</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-run" class="tab-panel">
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title" data-i18n="scan_title">Check &amp; Cache (Dry Run)</span>
+                    <div class="section-actions">
+                        <label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--text-dim); cursor:pointer; user-select:none;">
+                            <input type="checkbox" id="hideDoneChk" onchange="applyHideDoneFilter()" style="accent-color:var(--primary); width:14px; height:14px;">
+                            <span data-i18n="hide_done">Hide done</span>
+                        </label>
+                        <span id="cacheInfoLabel" style="font-size:11px; color:var(--text-dim);"></span>
+                        <button class="btn btn-ghost btn-sm" id="scanChangedBtn" onclick="scanFiles('changed')" data-i18n="btn_scan_changed">Re-read Changed</button>
+                        <button class="btn btn-ghost btn-sm" id="scanBtn" onclick="scanFiles('full')" data-i18n="btn_scan">Force Re-read</button>
+                    </div>
+                </div>
+                <div id="scanSummary" class="summary-bar">
+                    <span class="stat-pill stat-pill-total" onclick="filterByStatus('')" id="pill-total"><span id="statTotal">0</span> Total</span>
+                    <span class="stat-pill stat-pill-pending" onclick="filterByStatus('pending')" id="pill-pending"><span id="statPending">0</span> Pending</span>
+                    <span class="stat-pill stat-pill-done" onclick="filterByStatus('skipped_done')" id="pill-done"><span id="statDone">0</span> Done</span>
+                    <span class="stat-pill stat-pill-noposter" onclick="filterByStatus('no_poster')" id="pill-noposter"><span id="statNoPoster">0</span> No Poster</span>
+                    <span class="stat-pill stat-pill-nolang" onclick="filterByStatus('no_languages')" id="pill-nolang"><span id="statNoLang">0</span> No Audio</span>
+                </div>
+                <div id="scanProgressWrapper" style="display:none; margin-bottom:12px;">
+                    <div class="progress-info"><span data-i18n="scan_progress_label">Scanning&#8230;</span><span id="scanProgressCount">0 / 0</span></div>
+                    <div class="progress-track"><div id="scanProgressBar" class="progress-fill progress-fill-scan"></div></div>
+                </div>
+                <div class="table-search">
+                    <input type="text" id="tableSearch" data-i18n-placeholder="table_search_placeholder" placeholder="Filter folders&#8230;" oninput="applyTableSearch()">
+                    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('tableSearch').value=''; applyTableSearch();">&times;</button>
+                </div>
+                <div class="table-container" id="scanTableWrapper">
+                    <table id="resultsTable">
+                        <thead>
+                            <tr>
+                                <th style="width:44px;"></th>
+                                <th onclick="sortTable('folder')" id="th-folder"><span data-i18n="th_folder">Folder</span><span class="sort-icon"></span></th>
+                                <th onclick="sortTable('status')" id="th-status"><span data-i18n="th_status">Status</span><span class="sort-icon"></span></th>
+                                <th onclick="sortTable('detected')" id="th-detected"><span data-i18n="th_detected">Detected</span><span class="sort-icon"></span></th>
+                                <th><span data-i18n="th_action">Action</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="scanTableBody">
+                            <tr><td colspan="5" style="text-align:center; padding:24px; color:var(--text-dim);" data-i18n="table_empty">Click 'Force Re-read' to analyze before executing operations.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-danger" id="stopBtn" onclick="stopProcess()" disabled data-i18n="btn_stop">Stop</button>
+                <button class="btn" id="startBtn" onclick="startProcess()" data-i18n="btn_start">Execute Processing</button>
+            </div>
+
+            <div id="processingProgress" style="margin-top:16px;">
+                <div class="progress-info"><span style="font-size:12px; color:var(--text-dim);" data-i18n="processing_label">Processing in progress&#8230;</span><span style="font-size:12px; color:var(--text-dim);" id="progressCount"></span></div>
+                <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+            </div>
+        </div>
+
+        <div id="tab-logs" class="tab-panel">
+            <div class="section" style="margin-bottom:16px;">
+                <div class="section-header">
+                    <span class="section-title" data-i18n="history_title">Run History</span>
+                    <div class="section-actions history-filters">
+                        <select id="historyMode" onchange="loadRunHistory()" title="Mode">
+                            <option value="" data-i18n="history_all_modes">All modes</option>
+                            <option value="manual" data-i18n="history_mode_manual">Manual</option>
+                            <option value="cron" data-i18n="history_mode_cron">Scheduled</option>
+                            <option value="webhook" data-i18n="history_mode_webhook">Webhook</option>
+                            <option value="subtitles" data-i18n="history_mode_subtitles">Subtitles</option>
+                        </select>
+                        <select id="historyStatus" onchange="loadRunHistory()" title="Status">
+                            <option value="" data-i18n="history_all_status">All statuses</option>
+                            <option value="success" data-i18n="history_status_success">Success</option>
+                            <option value="stopped" data-i18n="history_status_stopped">Stopped</option>
+                            <option value="error" data-i18n="history_status_error">Error</option>
+                        </select>
+                        <input type="date" id="historyFrom" onchange="loadRunHistory()" title="From">
+                        <input type="date" id="historyTo" onchange="loadRunHistory()" title="To">
+                        <button class="btn btn-ghost btn-sm" onclick="loadRunHistory()" data-i18n="history_refresh">Refresh</button>
+                        <button class="btn btn-ghost btn-sm" onclick="exportRunHistory('csv')" data-i18n="history_export_csv">Export CSV</button>
+                        <button class="btn btn-ghost btn-sm" onclick="exportRunHistory('json')" data-i18n="history_export_json">Export JSON</button>
+                    </div>
+                </div>
+                <div class="table-container" style="max-height:32vh; min-height:0;">
+                    <table id="historyTable">
+                        <thead>
+                            <tr>
+                                <th data-i18n="history_col_started">Started</th>
+                                <th data-i18n="history_col_duration">Duration</th>
+                                <th data-i18n="history_col_mode">Mode</th>
+                                <th data-i18n="history_col_status">Status</th>
+                                <th data-i18n="history_col_ok">OK</th>
+                                <th data-i18n="history_col_skipped">Skipped</th>
+                                <th data-i18n="history_col_failed">Failed</th>
+                                <th data-i18n="history_col_note">Note</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyBody">
+                            <tr><td colspan="8" style="text-align:center; padding:20px; color:var(--text-dim);" data-i18n="history_empty">No runs recorded yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="section">
+                <div class="log-bar" style="margin-bottom:12px;">
+                    <label data-i18n="log_header">Last run logs</label>
+                    <div class="log-actions">
+                        <input type="text" id="logSearchInline" data-i18n-placeholder="log_search_placeholder" placeholder="Search logs&#8230;" oninput="filterLogsInline()">
+                        <button class="btn btn-ghost btn-sm" onclick="clearLogs()" style="font-size:11px;" data-i18n="log_clear">Clear</button>
+                        <button class="btn btn-ghost btn-sm" onclick="openLogModal()" style="font-size:13px;" title="Maximize">&#9974;</button>
+                    </div>
+                </div>
+                <div class="log-container" id="logs" style="height:calc(100vh - 280px);"><div data-i18n="log_placeholder">&gt; Execution logs will appear here&#8230;</div></div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="footer">
+        <div class="footer-left">
+            <span class="footer-pill" id="footerState"><span id="footerStateText" data-i18n="dash_state_idle">Idle</span></span>
+            <span data-i18n="dash_last_run">Last run</span>: <span id="footerLastRun">&mdash;</span>
+            <span data-i18n="dash_next_cron">Next scheduled</span>: <span id="footerNextCron">&mdash;</span>
+        </div>
+        <div><span data-i18n="footer_dashboard_v">v</span> 3.1</div>
+    </footer>
+
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <div id="browseModal" class="modal" onclick="if(event.target===this)closeBrowseModal()">
+        <div class="modal-content browse-dialog">
+            <div class="browse-path">
+                <input type="text" id="tcPathBar" autocomplete="off" spellcheck="false" onkeydown="tcPathBarKey(event)" placeholder="/home/torrent/downloads&#8230;">
+                <button onclick="closeBrowseModal()" class="modal-close">&times;</button>
+            </div>
+            <div class="browse-breadcrumbs" id="tcBreadcrumbs"></div>
+            <div class="browse-panes">
+                <div class="browse-sidebar" id="tcSidebar"></div>
+                <div class="browse-listing" id="tcListing"><div style="text-align:center; padding:40px; color:var(--text-dim); font-size:13px;">Loading&#8230;</div></div>
+            </div>
+            <div class="browse-foot">
+                <code class="browse-foot-path" id="tcFootPath"></code>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <button class="btn btn-sm" onclick="tcSelect()" id="tcSelectBtn" disabled data-i18n="browse_select">Select</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="placementModal" class="modal">
+        <div class="modal-content" style="max-width:620px;">
+            <div class="modal-header">
+                <h2 data-i18n="placement_title">Visual Flag Placement</h2>
+                <button onclick="closePlacementModal()" class="modal-close">&times;</button>
+            </div>
+            <p style="font-size:13px; color:var(--text-dim); margin-bottom:12px;" data-i18n="placement_desc">Drag the flag with your mouse to the desired position.</p>
+            <div style="display:flex; justify-content:center; background:#000; border-radius:var(--radius); margin-bottom:16px;">
+                <div id="placementWorkspace" class="placement-workspace">
+                    <img id="placementPoster" src="">
+                    <div id="flagsWrapper" style="position:absolute; cursor:grab; user-select:none; display:flex; align-items:flex-end; left:2%; bottom:2%;"></div>
+                </div>
+            </div>
+            <div class="form-row" style="margin-bottom:10px;">
+                <div class="form-group"><label class="form-label" data-i18n="settings_size">Flag Size (%)</label><input type="number" id="placeFlagSize" oninput="updatePlacementUi()" value="20"></div>
+                <div class="form-group"><label class="form-label" data-i18n="settings_spacing">Spacing (%)</label><input type="number" id="placeSpacing" oninput="updatePlacementUi()" value="10"></div>
+            </div>
+            <div class="form-row" style="margin-bottom:10px;">
+                <div class="form-group"><label class="form-label" data-i18n="settings_layout">Orientation</label><select id="placeLayout" onchange="updatePlacementUi()"><option value="horizontal" data-i18n="layout_horizontal">Horizontal</option><option value="vertical" data-i18n="layout_vertical">Vertical</option></select></div>
+                <div class="form-group"><label class="form-label" data-i18n="settings_flag_count">Show Flags</label><input type="number" id="placeFlagCount" value="3" min="1" max="5" onchange="updatePlacementUi()"></div>
+            </div>
+            <div class="form-row" style="margin-bottom:10px;">
+                <div class="form-group"><label class="form-label" data-i18n="placement_left">From Left (%)</label><input type="number" id="placeLeft" disabled></div>
+                <div class="form-group"><label class="form-label" data-i18n="placement_bottom">From Bottom (%)</label><input type="number" id="placeBottom" disabled></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" onclick="closePlacementModal()" data-i18n="btn_cancel">Cancel</button>
+                <button class="btn" onclick="savePlacement()" data-i18n="btn_save">Save Position</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="previewModal" class="modal">
+        <div class="modal-content" style="max-width:700px;">
+            <div class="modal-header">
+                <h2><span id="previewModalTitle" data-i18n="modal_title">Preview</span> <span id="previewLangs" style="color:var(--text-dim); font-size:14px; font-weight:400;"></span></h2>
+                <button onclick="document.getElementById('previewModal').style.display='none'" class="modal-close">&times;</button>
+            </div>
+            <div style="overflow:auto; display:flex; justify-content:center; background:#000; border-radius:var(--radius);">
+                <img id="previewImage" src="" style="max-height:65vh; max-width:100%; object-fit:contain;">
+            </div>
+        </div>
+    </div>
+
+    <div id="posterPickerModal" class="modal">
+        <div class="modal-content" style="max-width:820px; width:95vw;">
+            <div class="modal-header">
+                <h2 data-i18n="poster_picker_title">Select / Download Poster</h2>
+                <button onclick="closePosterPicker()" class="modal-close">&times;</button>
+            </div>
+            <div class="form-row" style="margin-bottom:10px;">
+                <input type="text" id="posterSearchInput" style="flex:1;" data-i18n-placeholder="poster_picker_search_placeholder" placeholder="Movie or series title&#8230;" onkeydown="if(event.key==='Enter') searchPosters()">
+                <select id="posterLangSelect" style="width:auto; padding:6px 10px;">
+                    <option value="en-US">EN</option><option value="cs-CZ">CS</option><option value="sk-SK">SK</option>
+                    <option value="de-DE">DE</option><option value="fr-FR">FR</option><option value="es-ES">ES</option>
+                    <option value="it-IT">IT</option><option value="pl-PL">PL</option><option value="ja-JP">JA</option>
+                    <option value="ko-KR">KO</option><option value="pt-BR">PT</option><option value="ru-RU">RU</option>
+                    <option value="zh-CN">ZH</option>
+                </select>
+                <button class="btn btn-sm" onclick="searchPosters()" data-i18n="poster_search_btn">Search</button>
+            </div>
+            <div id="currentPosterSection" style="display:none; margin-bottom:10px; padding:8px 12px; background:var(--bg); border-radius:6px; border:1px solid var(--border);">
+                <div style="font-size:11px; color:var(--text-dim); margin-bottom:4px;" data-i18n="poster_current_label">Current poster:</div>
+                <img id="currentPosterImg" src="" style="height:90px; border-radius:5px; object-fit:cover;">
+            </div>
+            <div id="posterResultsGrid" class="poster-grid"></div>
+            <div id="posterPickerStatus" style="margin-top:8px; font-size:12px; color:var(--text-dim); min-height:1.2em; text-align:center;"></div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" onclick="closePosterPicker()" data-i18n="btn_cancel">Cancel</button>
+                <button class="btn" id="downloadPosterBtn" onclick="confirmDownloadPoster()" disabled data-i18n="poster_download_label">Download selected poster</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="logModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 data-i18n="log_header">Last run logs</h2>
+                <button onclick="closeLogModal()" class="modal-close">&times;</button>
+            </div>
+            <div class="log-filter-bar">
+                <input type="text" id="logSearchModal" data-i18n-placeholder="log_search_placeholder" placeholder="Search logs&#8230;" oninput="filterLogsModal()">
+                <button class="log-filter-btn selected" data-lvl="" onclick="setLogFilter(this, '')">All</button>
+                <button class="log-filter-btn" data-lvl="error" onclick="setLogFilter(this, 'error')" style="background:rgba(240,80,80,0.15); color:#f87171;">ERR</button>
+                <button class="log-filter-btn" data-lvl="warn" onclick="setLogFilter(this, 'warn')" style="background:rgba(240,173,78,0.15); color:#fbbf24;">WARN</button>
+                <button class="log-filter-btn" data-lvl="info" onclick="setLogFilter(this, 'info')" style="background:rgba(75,139,255,0.15); color:#60a5fa;">INFO</button>
+                <button class="log-filter-btn" data-lvl="success" onclick="setLogFilter(this, 'success')" style="background:rgba(62,207,142,0.15); color:#34d399;">OK</button>
+                <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--text-dim); cursor:pointer; user-select:none; margin-left:4px;">
+                    <input type="checkbox" id="logAutoScroll" checked style="accent-color:var(--primary);">
+                    <span data-i18n="log_autoscroll">Auto-scroll</span>
+                </label>
+            </div>
+            <div id="logModalContainer"></div>
+        </div>
+    </div>
+
+
+<script>
+const translations = {
+    cs: {
+        app_title: "Language Tagger V2", folders_title: "Skenovan\u00e9 slo\u017eky", settings_title: "Nastaven\u00ed overlay",
+        settings_folder: "Slo\u017eka vlajek (Overlays)", settings_size: "Velikost vlajky (%)", settings_workers: "CPU vl\u00e1ken",
+        settings_cron_title: "Automatick\u00e9 spou\u0161t\u011bn\u00ed (Cron)", btn_save_config: "Ulo\u017eit konfiguraci",
+        alert_config_saved: "Konfigurace a Cron \u00faloha ulo\u017eena!", btn_visual_placement: "Vizu\u00e1ln\u00ed um\u00edst\u011bn\u00ed vlajek",
+        placement_title: "Vizu\u00e1ln\u00ed um\u00edst\u011bn\u00ed vlajek", placement_desc: "P\u0159et\u00e1hn\u011bte vlajku my\u0161\u00ed na po\u017eadovan\u00e9 m\u00edsto.",
+        settings_spacing: "Mezery mezi vlajkami (%)", settings_layout: "Orientace", layout_horizontal: "Vodorovn\u011b",
+        layout_vertical: "Svisle", settings_flag_count: "Zobrazit vlajek", placement_left: "Zleva (%)",
+        placement_bottom: "Odspodu (%)", btn_cancel: "Zru\u0161it", btn_save: "Ulo\u017eit pozici",
+        scan_title: "Kontrola a Cache (Dry Run)", th_folder: "Slo\u017eka", th_status: "Stav", th_detected: "Detekov\u00e1no",
+        th_action: "Akce", table_empty: "Klikn\u011bte na 'Force Re-read' pro anal\u00fdzu p\u0159ed spu\u0161t\u011bn\u00edm.",
+        btn_add: "P\u0159idat", hide_done: "Skr\u00fdt hotov\u00e9", btn_scan: "P\u0159ena\u010d\u00edst v\u0161e", btn_scan_changed: "P\u0159ena\u010d\u00edst zm\u011bn\u011bn\u00e9",
+        btn_scanning: "Skenuji\u2026", cache_info: "Cache:", cache_items: "polo\u017eek",
+        tab_settings: "Nastaven\u00ed", tab_webhooks: "Webhooky", tab_run: "Kontrola a spu\u0161t\u011bn\u00ed", tab_logs: "Logy",
+        tmdb_api_label: "TMDB API kl\u00ed\u010d", tmdb_api_hint: "stahov\u00e1n\u00ed plak\u00e1t\u016f", tmdb_api_free: "z\u00edskat zdarma",
+        tmdb_api_placeholder: "Vlo\u017ete TMDB API kl\u00ed\u010d\u2026", poster_lang_label: "Jazyk plak\u00e1t\u016f",
+        poster_lang_hint: "Jazyk pou\u017eit\u00fd pro automatick\u00e9 sta\u017een\u00ed chyb\u011bj\u00edc\u00edho plak\u00e1tu z TMDB (tak\u00e9 v\u00fdchoz\u00ed ve v\u00fdb\u011bru plak\u00e1tu).",
+        cron_poster_hint: "Slo\u017ek\u00e1m bez plak\u00e1tu se plak\u00e1t automaticky st\u00e1hne z TMDB t\u011bsn\u011b p\u0159ed aplikov\u00e1n\u00edm vlajek.", btn_quick_preview: "Rychl\u00fd n\u00e1hled",
+        btn_stop: "Zastavit", btn_start: "Spustit zpracov\u00e1n\u00ed",
+        log_placeholder: "> Zde se zobraz\u00ed logy zpracov\u00e1n\u00ed\u2026", log_header: "Logy posledn\u00edho b\u011bhu", log_clear: "Smazat",
+        history_title: "Historie b\u011bh\u016f", history_all_modes: "V\u0161echny re\u017eimy", history_all_status: "V\u0161echny stavy",
+        history_mode_manual: "Ru\u010dn\u00ed", history_mode_cron: "Pl\u00e1novan\u00fd", history_mode_webhook: "Webhook", history_mode_subtitles: "Titulky",
+        history_status_success: "\u00dasp\u011bch", history_status_stopped: "Zastaveno", history_status_error: "Chyba",
+        history_col_started: "Spu\u0161t\u011bno", history_col_duration: "Trv\u00e1n\u00ed", history_col_mode: "Re\u017eim", history_col_status: "Stav",
+        history_col_ok: "OK", history_col_skipped: "P\u0159esko\u010deno", history_col_failed: "Chyby", history_col_note: "Pozn\u00e1mka",
+        history_refresh: "Obnovit", history_export_csv: "Export CSV", history_export_json: "Export JSON",
+        history_empty: "Zat\u00edm \u017e\u00e1dn\u00e9 b\u011bhy.", history_export_error: "Export se nepoda\u0159il:",
+        modal_title: "N\u00e1hled", status_pending: "\u010cek\u00e1 na zpracov\u00e1n\u00ed", status_skipped: "Ji\u017e hotovo (Skip)",
+        status_noposter: "Chyb\u00ed plak\u00e1t (Skip)", status_nolang: "Chyb\u00ed audio (Skip)",
+        txt_none: "\u017d\u00e1dn\u00e9", txt_override: "(override)", alert_error: "Chyba p\u0159i skenov\u00e1n\u00ed.",
+        alert_confirm: "Aplikovat vlajky naostro do soubor\u016f na disku? (Tato akce uprav\u00ed metadata a obr\u00e1zky)",
+        alert_no_dirs: "Pros\u00edm p\u0159idejte alespo\u0148 jednu slo\u017eku!", preview_loading: "Na\u010d\u00edt\u00e1m n\u00e1hled\u2026",
+        preview_error: "- Chyba: ", preview_applied: "- Aplikov\u00e1no: ",
+        stat_total: "Celkem", stat_pending: "\u010cek\u00e1", stat_done: "Hotovo", stat_no_poster: "Bez plak\u00e1tu", stat_no_lang: "Bez audia",
+        scan_progress_label: "Skenuji\u2026", processing_label: "Prob\u00edh\u00e1 zpracov\u00e1n\u00ed\u2026",
+        cron_mode_off: "Vypnuto", cron_mode_daily: "Jednou denn\u011b", cron_mode_times: "V\u00edcekr\u00e1t denn\u011b",
+        cron_mode_interval: "Ka\u017ed\u00fdch N hodin", cron_time_label: "\u010cas spu\u0161t\u011bn\u00ed", cron_times_label: "\u010casy spu\u0161t\u011bn\u00ed",
+        cron_interval_label: "Ka\u017ed\u00fdch", cron_interval_unit: "hodin", cron_days_label: "Dny v t\u00fddnu",
+        day_mon: "Po", day_tue: "\u00dat", day_wed: "St", day_thu: "\u010ct", day_fri: "P\u00e1", day_sat: "So", day_sun: "Ne",
+        confirm_reset: "Opravdu resetovat tento adres\u00e1\u0159? (EXIF zna\u010dka bude smaz\u00e1na z plak\u00e1tu)",
+        toast_reset_error: "Nepoda\u0159ilo se resetovat EXIF metadata. (Zkontrolujte pr\u00e1va k folder.jpg)",
+        title_override_edit: "Upravit override", title_override_save: "Ulo\u017eit override",
+        title_real_preview: "Re\u00e1ln\u00fd n\u00e1hled z videa (skute\u010dn\u00e9 audio stopy)",
+        toast_override_removed: "Override odstran\u011bn", toast_override_error: "Chyba p\u0159i ukl\u00e1d\u00e1n\u00ed override",
+        save_config_error: "Chyba p\u0159i ukl\u00e1d\u00e1n\u00ed konfigurace", real_preview_title: "Re\u00e1ln\u00fd n\u00e1hled",
+        real_preview_loading: "na\u010d\u00edt\u00e1m jazyky z videa\u2026",
+        poster_search_empty: "Zadejte n\u00e1zev pro vyhled\u00e1v\u00e1n\u00ed.", poster_searching: "Hled\u00e1m na TMDB\u2026",
+        poster_no_results: "\u017d\u00e1dn\u00e9 v\u00fdsledky. Zkuste jin\u00fd n\u00e1zev.", poster_found_prefix: "Nalezeno",
+        poster_found_suffix: "plak\u00e1t\u016f \u2014 kliknut\u00edm vyberte", poster_downloading: "Stahuji\u2026",
+        poster_saved: "Plak\u00e1t ulo\u017een jako", poster_download_error: "Chyba stahov\u00e1n\u00ed",
+        poster_download_label: "St\u00e1hnout vybran\u00fd plak\u00e1t", poster_search_btn: "Hledat",
+        poster_current_label: "Aktu\u00e1ln\u00ed plak\u00e1t:", table_search_placeholder: "Filtrovat slo\u017eky\u2026",
+        log_search_placeholder: "Hledat v log\u00e1ch\u2026", log_autoscroll: "Auto-scroll",
+        webhook_title: "Webhook integrace (Radarr / Sonarr)",
+        webhook_desc: "Po p\u0159id\u00e1n\u00ed filmu nebo seri\u00e1lu v Radarr / Sonarr webhook po\u0161le POST request a language tagger se automaticky spust\u00ed.",
+        webhook_token_label: "API Token", webhook_regen: "Nov\u00fd token", webhook_endpoints_label: "Webhook URL",
+        webhook_url_hint: "Nastavte tyto URL v Radarr / Sonarr \u2192 Settings \u2192 Connect \u2192 Webhook. Metoda: POST. Header: X-Api-Key: <token>.",
+        btn_copy: "Kop\u00edrovat", poster_picker_title: "Vybrat / St\u00e1hnout plak\u00e1t",
+        poster_picker_search_placeholder: "N\u00e1zev filmu nebo seri\u00e1lu\u2026", btn_close: "Zav\u0159\u00edt",
+        poster_btn_download: "St\u00e1hnout plak\u00e1t z internetu (TMDB)",
+        poster_btn_replace: "Nahradit / st\u00e1hnout jin\u00fd plak\u00e1t (TMDB)",
+        toast_token_copied: "Token zkop\u00edrov\u00e1n", toast_url_copied: "URL zkop\u00edrov\u00e1na",
+        toast_token_regen_ok: "Nov\u00fd token vygenerov\u00e1n", toast_token_regen_err: "Chyba",
+        btn_preview_title: "N\u00e1hled", error_unknown: "Nezn\u00e1m\u00e1 chyba", poster_search_error: "Chyba hled\u00e1n\u00ed",
+        confirm_regen_token: "Vygenerovat nov\u00fd token? Bude t\u0159eba aktualizovat Radarr / Sonarr.",
+        dash_last_run: "Posledn\u00ed b\u011bh", dash_next_cron: "Pl\u00e1novan\u00fd b\u011bh", dash_state_never: "Nikdy",
+        dash_state_running: "B\u011b\u017e\u00ed\u2026", dash_state_idle: "Ne\u010dinn\u00fd", dash_no_cron: "Vypnuto",
+        nav_films: "Filmy", footer_dashboard_v: "v", dash_never_scanned: "Zat\u00edm neskenov\u00e1no",
+        browse_title: "Proch\u00e1zet slo\u017eky", browse_select: "Vybrat tuto slo\u017eku",
+        browse_in_roots: "v dosahu skenov\u00e1n\u00ed", browse_already_added: "Tato slo\u017eka je ji\u017e p\u0159id\u00e1na",
+        tab_subtitles: "Titulky",
+        sub_auto_title: "Automatick\u00e1 extrakce",
+        sub_browse_placeholder: "Cesta ke slo\u017ece seri\u00e1lu\u2026",
+        sub_source_placeholder: "/cesta/k/serialum\u2026",
+        sub_source_lang: "Zdrojov\u00fd jazyk (extrahovat z videa)",
+        sub_target_langs: "C\u00edlov\u00e9 jazyky (kontrola chyb\u011bj\u00edc\u00edch)",
+        sub_target_hint: "odd\u011blen\u00e9 \u010d\u00e1rkou: cs,ces",
+        sub_cron_title: "Automatick\u00fd rozvrh",
+        sub_scan_title: "Skenovat zdrojovou slo\u017eku",
+        sub_scan_btn: "\u25B6 Skenovat",
+        sub_results_title: "V\u00fdsledky skenu",
+        sub_th_show: "Seri\u00e1l",
+        sub_th_videos: "Vide\u00ed",
+        sub_th_actionable: "K extrakci",
+        sub_table_empty: "Zadejte zdrojovou slo\u017eku a klikn\u011bte na 'Skenovat'.",
+        sub_extract_selected: "Extrahovat vybran\u00e9 seri\u00e1ly",
+        sub_extract_all: "Extrahovat v\u0161e",
+        sub_extracting: "Extrahuji titulky\u2026",
+        sub_done_extracted: "extrahov\u00e1no",
+        sub_done_failed: "selhalo",
+        sub_done_skipped: "p\u0159esko\u010deno",
+        sub_select_all: "Vybrat v\u0161e",
+        sub_select_none: "Zru\u0161it v\u00fdb\u011br",
+        sub_add_checked: "+ P\u0159idat vybran\u00e9",
+        sub_auto_desc: "Vybran\u00e9 seri\u00e1ly budou automaticky skenov\u00e1ny podle rozvrhu.",
+        sub_analyze_all: "\u2699 Analyzovat v\u0161e",
+        sub_analyze_selected: "\u2699 Analyzovat vybran\u00e9",
+        sub_source_folders: "Zdrojov\u00e9 slo\u017eky",
+        sub_type_tv: "TV",
+        sub_type_movie: "Film",
+        sub_analyzing: "Analyzuji titulky\u2026"
+    },
+    en: {
+        app_title: "Language Tagger V2", folders_title: "Scanned Folders", settings_title: "Overlay Settings",
+        settings_folder: "Flags Folder (Overlays)", settings_size: "Flag Size (%)", settings_workers: "CPU Threads",
+        settings_cron_title: "Automatic Schedule (Cron)", btn_save_config: "Save Configuration",
+        alert_config_saved: "Configuration and Cron job saved!", btn_visual_placement: "Visual Flag Placement",
+        placement_title: "Visual Flag Placement", placement_desc: "Drag the flag with your mouse to the desired position.",
+        settings_spacing: "Spacing (%)", settings_layout: "Orientation", layout_horizontal: "Horizontal",
+        layout_vertical: "Vertical", settings_flag_count: "Show Flags", placement_left: "From Left (%)",
+        placement_bottom: "From Bottom (%)", btn_cancel: "Cancel", btn_save: "Save Position",
+        scan_title: "Check & Cache (Dry Run)", th_folder: "Folder", th_status: "Status", th_detected: "Detected",
+        th_action: "Action", table_empty: "Click 'Force Re-read' to analyze before executing operations.",
+        btn_add: "Add", hide_done: "Hide done", btn_scan: "Force Re-read", btn_scan_changed: "Re-read Changed",
+        btn_scanning: "Scanning\u2026", cache_info: "Cache:", cache_items: "items",
+        tab_settings: "Settings", tab_webhooks: "Webhooks", tab_run: "Check & Run", tab_logs: "Logs",
+        tmdb_api_label: "TMDB API Key", tmdb_api_hint: "poster download", tmdb_api_free: "get it free",
+        tmdb_api_placeholder: "Paste TMDB API key\u2026", poster_lang_label: "Poster Language",
+        poster_lang_hint: "Language used when a missing poster is downloaded automatically from TMDB (also the default in the poster picker).",
+        cron_poster_hint: "Folders missing a poster get one downloaded automatically from TMDB right before the flags are applied.", btn_quick_preview: "Quick Preview",
+        btn_stop: "Stop", btn_start: "Execute Processing",
+        log_placeholder: "> Execution logs will appear here\u2026", log_header: "Last run logs", log_clear: "Clear",
+        history_title: "Run History", history_all_modes: "All modes", history_all_status: "All statuses",
+        history_mode_manual: "Manual", history_mode_cron: "Scheduled", history_mode_webhook: "Webhook", history_mode_subtitles: "Subtitles",
+        history_status_success: "Success", history_status_stopped: "Stopped", history_status_error: "Error",
+        history_col_started: "Started", history_col_duration: "Duration", history_col_mode: "Mode", history_col_status: "Status",
+        history_col_ok: "OK", history_col_skipped: "Skipped", history_col_failed: "Failed", history_col_note: "Note",
+        history_refresh: "Refresh", history_export_csv: "Export CSV", history_export_json: "Export JSON",
+        history_empty: "No runs recorded yet.", history_export_error: "Export failed:",
+        modal_title: "Preview", status_pending: "Pending Processing", status_skipped: "Already Done (Skip)",
+        status_noposter: "Missing Poster (Skip)", status_nolang: "Missing Audio (Skip)",
+        txt_none: "None", txt_override: "(override)", alert_error: "Error occurred while scanning.",
+        alert_confirm: "Apply flags directly to files on disk? (This will modify metadata and posters in listed directories)",
+        alert_no_dirs: "Please add at least one folder!", preview_loading: "Loading preview\u2026",
+        preview_error: "- Error: ", preview_applied: "- Applied: ",
+        stat_total: "Total", stat_pending: "Pending", stat_done: "Done", stat_no_poster: "No Poster", stat_no_lang: "No Audio",
+        scan_progress_label: "Scanning\u2026", processing_label: "Processing in progress\u2026",
+        cron_mode_off: "Disabled", cron_mode_daily: "Once a day", cron_mode_times: "Multiple times",
+        cron_mode_interval: "Every N hours", cron_time_label: "Run time", cron_times_label: "Run times",
+        cron_interval_label: "Every", cron_interval_unit: "hours", cron_days_label: "Days of week",
+        day_mon: "Mon", day_tue: "Tue", day_wed: "Wed", day_thu: "Thu", day_fri: "Fri", day_sat: "Sat", day_sun: "Sun",
+        confirm_reset: "Really reset this directory? (The Exif processing marker will be deleted from the poster)",
+        toast_reset_error: "Failed to reset EXIF metadata. (Check permissions on folder.jpg)",
+        title_override_edit: "Edit override", title_override_save: "Save override",
+        title_real_preview: "Real preview from video (actual audio tracks)",
+        toast_override_removed: "Override removed", toast_override_error: "Failed to save override",
+        save_config_error: "Error saving configuration", real_preview_title: "Real Preview",
+        real_preview_loading: "loading languages from video\u2026",
+        poster_search_empty: "Enter a title to search.", poster_searching: "Searching TMDB\u2026",
+        poster_no_results: "No results. Try a different title.", poster_found_prefix: "Found",
+        poster_found_suffix: "posters \u2014 click to select", poster_downloading: "Downloading\u2026",
+        poster_saved: "Poster saved as", poster_download_error: "Download error",
+        poster_download_label: "Download selected poster", poster_search_btn: "Search",
+        poster_current_label: "Current poster:", table_search_placeholder: "Filter folders\u2026",
+        log_search_placeholder: "Search logs\u2026", log_autoscroll: "Auto-scroll",
+        webhook_title: "Webhook Integration (Radarr / Sonarr)",
+        webhook_desc: "When a movie or series is added in Radarr / Sonarr, the webhook fires a POST request and language tagger runs automatically.",
+        webhook_token_label: "API Token", webhook_regen: "New token", webhook_endpoints_label: "Webhook URLs",
+        webhook_url_hint: "Set these URLs in Radarr / Sonarr \u2192 Settings \u2192 Connect \u2192 Webhook. Method: POST. Add header X-Api-Key: <token>.",
+        btn_copy: "Copy", poster_picker_title: "Select / Download Poster",
+        poster_picker_search_placeholder: "Movie or series title\u2026", btn_close: "Close",
+        poster_btn_download: "Download poster from the internet (TMDB)",
+        poster_btn_replace: "Replace / download another poster (TMDB)",
+        toast_token_copied: "Token copied", toast_url_copied: "URL copied",
+        toast_token_regen_ok: "New token generated", toast_token_regen_err: "Error",
+        btn_preview_title: "Preview", error_unknown: "Unknown error", poster_search_error: "Search error",
+        confirm_regen_token: "Generate a new token? You will need to update Radarr / Sonarr.",
+        dash_last_run: "Last run", dash_next_cron: "Next scheduled", dash_state_never: "Never",
+        dash_state_running: "Running\u2026", dash_state_idle: "Idle", dash_no_cron: "Disabled",
+        nav_films: "Films", footer_dashboard_v: "v", dash_never_scanned: "Not scanned yet",
+        browse_title: "Browse directories", browse_select: "Select this folder",
+        browse_in_roots: "in scan range", browse_already_added: "This folder is already added",
+        tab_subtitles: "Subtitles",
+        sub_auto_title: "Auto-Extraction",
+        sub_browse_placeholder: "Paste show path\u2026",
+        sub_source_placeholder: "/path/to/tv_shows\u2026",
+        sub_source_lang: "Source language (extract from video)",
+        sub_target_langs: "Target languages (check if missing)",
+        sub_target_hint: "comma separated: cs,ces",
+        sub_cron_title: "Auto Schedule",
+        sub_scan_title: "Scan Source Folder",
+        sub_scan_btn: "\u25B6 Scan",
+        sub_results_title: "Scan Results",
+        sub_th_show: "Show",
+        sub_th_videos: "Videos",
+        sub_th_actionable: "Actionable",
+        sub_table_empty: "Enter a source folder and click 'Scan' to find shows.",
+        sub_extract_selected: "Extract Selected Shows",
+        sub_extract_all: "Extract All",
+        sub_extracting: "Extracting subtitles\u2026",
+        sub_done_extracted: "extracted",
+        sub_done_failed: "failed",
+        sub_done_skipped: "skipped",
+        sub_select_all: "Select All",
+        sub_select_none: "Deselect All",
+        sub_add_checked: "+ Add Checked",
+        sub_auto_desc: "Checked shows will be auto-scanned on schedule.",
+        sub_analyze_all: "\u2699 Analyze All",
+        sub_analyze_selected: "\u2699 Analyze Selected",
+        sub_source_folders: "Source Folders",
+        sub_type_tv: "TV",
+        sub_type_movie: "Movie",
+        sub_analyzing: "Analyzing subtitles\u2026"
+    }
+};
+
+let currentLang = localStorage.getItem('appLang') || 'en';
+
+function applyTheme(theme) {
+    if (theme === 'light') { document.documentElement.classList.add('light'); document.getElementById('themeToggleBtn').textContent = '\u2600'; }
+    else { document.documentElement.classList.remove('light'); document.getElementById('themeToggleBtn').textContent = '\u263E'; }
+}
+function toggleTheme() {
+    const isLight = document.documentElement.classList.contains('light');
+    const next = isLight ? 'dark' : 'light';
+    localStorage.setItem('appTheme', next);
+    applyTheme(next);
+}
+applyTheme(localStorage.getItem('appTheme') || 'dark');
+
+function setLanguage(lang) {
+    currentLang = lang;
+    localStorage.setItem('appLang', lang);
+    document.getElementById('btn-lang-cs').classList.remove('active');
+    document.getElementById('btn-lang-en').classList.remove('active');
+    document.getElementById('btn-lang-' + lang).classList.add('active');
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => { const key = el.getAttribute('data-i18n'); if (translations[lang][key]) el.innerText = translations[lang][key]; });
+    if (lastScanResults.length > 0) renderScanTable(lastScanResults);
+    const tmdbInput = document.getElementById('tmdbApiKey');
+    if (tmdbInput && translations[lang]['tmdb_api_placeholder']) tmdbInput.placeholder = translations[lang]['tmdb_api_placeholder'];
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { const key = el.getAttribute('data-i18n-placeholder'); if (translations[lang][key]) el.placeholder = translations[lang][key]; });
+}
+function t(key) { return translations[currentLang][key] || key; }
+
+function toast(message, type, duration) {
+    type = type || 'info'; duration = duration || 3500;
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + type;
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => { el.style.transition = 'opacity 0.3s ease, transform 0.3s ease'; el.style.opacity = '0'; el.style.transform = 'translateX(24px)'; setTimeout(() => el.remove(), 300); }, duration);
+}
+
+let activeStatusFilter = '';
+function updateSummary(stats) {
+    document.getElementById('statTotal').textContent = stats.total;
+    document.getElementById('statPending').textContent = stats.pending;
+    document.getElementById('statDone').textContent = stats.skipped_done;
+    document.getElementById('statNoPoster').textContent = stats.no_poster;
+    document.getElementById('statNoLang').textContent = stats.no_languages;
+    document.getElementById('scanSummary').style.display = 'flex';
+}
+function filterByStatus(status) {
+    activeStatusFilter = (activeStatusFilter === status) ? '' : status;
+    ['total','pending','done','noposter','nolang'].forEach(id => { const el = document.getElementById('pill-' + id); if (el) el.classList.remove('active'); });
+    if (status) { const map = { pending:'pending', skipped_done:'done', no_poster:'noposter', no_languages:'nolang' }; const el = document.getElementById('pill-' + (map[status] || '')); if (el) el.classList.add('active'); }
+    renderScanTable(lastScanResults);
+}
+
+let sortCol = '';
+let sortAsc = true;
+let lastScanResults = [];
+function sortTable(column) {
+    if (sortCol === column) { sortAsc = !sortAsc; } else { sortCol = column; sortAsc = true; }
+    ['folder', 'status', 'detected'].forEach(c => {
+        const th = document.getElementById('th-' + c);
+        const icon = th.querySelector('.sort-icon');
+        th.classList.remove('active-sort');
+        icon.innerText = '';
+        if (c === column) { th.classList.add('active-sort'); icon.innerText = sortAsc ? '\u25B2' : '\u25BC'; }
+    });
+    lastScanResults.sort((a, b) => {
+        let valA = '', valB = '';
+        if (column === 'folder') { valA = a.path.split('/').pop().toLowerCase(); valB = b.path.split('/').pop().toLowerCase(); }
+        else if (column === 'status') { valA = a.status; valB = b.status; }
+        else if (column === 'detected') { valA = a.languages.join(',').toLowerCase(); valB = b.languages.join(',').toLowerCase(); }
+        if (valA < valB) return sortAsc ? -1 : 1;
+        if (valA > valB) return sortAsc ? 1 : -1;
+        return 0;
+    });
+    renderScanTable(lastScanResults);
+}
+
+let directories = {{ config.get('directories', []) | tojson }};
+let _tcPath = '/';
+let _tcFocusIdx = -1;
+
+function openBrowseModal() { document.getElementById('browseModal').style.display = 'flex'; _tcPath = '/'; _tcFocusIdx = -1; tcLoad('/'); tcFocusPathBar(); }
+function closeBrowseModal() { document.getElementById('browseModal').style.display = 'none'; }
+function tcLoad(path) {
+    _tcPath = path; _tcFocusIdx = -1;
+    document.getElementById('tcPathBar').value = path; document.getElementById('tcFootPath').textContent = path;
+    document.getElementById('tcListing').innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-dim); font-size:13px;">Loading\u2026</div>';
+    document.getElementById('tcBreadcrumbs').innerHTML = '';
+    const selBtn = document.getElementById('tcSelectBtn'); selBtn.disabled = true;
+    fetch('/api/browse?path=' + encodeURIComponent(path))
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(data => { tcRenderBreadcrumbs(data); tcRenderSidebar(data); tcRenderListing(data); if (data.can_select && data.current) selBtn.disabled = false; })
+        .catch(err => { document.getElementById('tcListing').innerHTML = '<div style="text-align:center; padding:40px; color:var(--danger);">\u26A0 ' + escapeHtml(err.message) + '</div>'; });
+}
+function tcRenderBreadcrumbs(data) {
+    const bar = document.getElementById('tcBreadcrumbs'); bar.innerHTML = '';
+    if (!data.breadcrumbs || data.breadcrumbs.length === 0) return;
+    data.breadcrumbs.forEach((crumb, i) => {
+        const isLast = i === data.breadcrumbs.length - 1;
+        if (i > 0) { const sep = document.createElement('span'); sep.className = 'browse-sep'; sep.textContent = '\u203A'; bar.appendChild(sep); }
+        const btn = document.createElement('button');
+        btn.className = 'browse-crumb' + (isLast ? ' active' : '');
+        btn.textContent = crumb.name || crumb.path; btn.title = crumb.path;
+        if (!isLast) btn.addEventListener('click', () => tcLoad(crumb.path));
+        bar.appendChild(btn);
+    });
+}
+function tcRenderSidebar(data) {
+    const sb = document.getElementById('tcSidebar'); sb.innerHTML = ''; const added = new Set();
+    sb.appendChild(tcShortcut('\u{1F3E0} /', '/')); added.add('/');
+    if (data.reachable_roots && data.reachable_roots.length > 0) {
+        data.reachable_roots.forEach(r => { if (!added.has(r)) { const name = r.split('/').filter(Boolean).slice(-1)[0] || r; sb.appendChild(tcShortcut('\u{1F4CC} ' + name, r)); added.add(r); } });
+    }
+    if (data.breadcrumbs && data.breadcrumbs.length > 1) {
+        for (let i = data.breadcrumbs.length - 2; i >= 0; i--) {
+            const crumb = data.breadcrumbs[i];
+            if (!added.has(crumb.path) && crumb.path !== '/') { const name = crumb.name || crumb.path.split('/').filter(Boolean).pop() || crumb.path; sb.appendChild(tcShortcut('\u{1F4C1} ' + name, crumb.path)); added.add(crumb.path); }
+        }
+    }
+}
+function tcShortcut(label, path) { const el = document.createElement('div'); el.className = 'browse-shortcut'; el.innerHTML = label; el.title = path; el.addEventListener('click', () => tcLoad(path)); return el; }
+function tcRenderListing(data) {
+    const list = document.getElementById('tcListing'); list.innerHTML = '';
+    if (data.current !== '/' && data.breadcrumbs.length > 1) { const parentPath = data.breadcrumbs[data.breadcrumbs.length - 2].path; list.appendChild(tcRow('\u2B06', '..', () => tcLoad(parentPath))); }
+    if (data.children.length === 0) { list.innerHTML += '<div style="text-align:center; padding:40px; color:var(--text-dim); font-size:13px;">' + (data.can_select ? 'Empty directory.' : 'No subdirectories.') + '</div>'; return; }
+    data.children.forEach((c, i) => { list.appendChild(tcRow('\u{1F4C1}', c.name, () => { _tcPath = c.path; tcLoad(c.path); }, data.reachable_roots.includes(c.path) ? '<span class="browse-tag">scan</span>' : '', i)); });
+}
+function tcRow(icon, name, onClick, tagHtml, index) {
+    const row = document.createElement('div'); row.className = 'browse-row'; row.tabIndex = 0; row.setAttribute('data-tc-idx', index != null ? index : -1);
+    row.innerHTML = '<span style="flex-shrink:0; width:20px; text-align:center;">' + icon + '</span><span class="browse-row-name">' + escapeHtml(name) + '</span>' + (tagHtml || '');
+    row.addEventListener('click', onClick);
+    row.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); onClick(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); tcFocusRow(index != null ? index + 1 : 0); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); tcFocusRow(index != null ? Math.max(0, index - 1) : 0); }
+    });
+    return row;
+}
+function tcFocusRow(idx) {
+    const rows = document.querySelectorAll('#tcListing .browse-row');
+    rows.forEach(r => r.classList.remove('selected'));
+    if (idx >= 0 && idx < rows.length) { rows[idx].classList.add('selected'); rows[idx].scrollIntoView({ block: 'nearest' }); rows[idx].focus(); _tcFocusIdx = idx; }
+}
+function tcPathBarKey(e) {
+    if (e.key === 'Enter') { e.preventDefault(); const val = document.getElementById('tcPathBar').value.trim(); if (val) tcLoad(val); }
+    if (e.key === 'Backspace' && document.getElementById('tcPathBar').value === _tcPath) { e.preventDefault(); fetch('/api/browse?path=' + encodeURIComponent(_tcPath)).then(r => r.json()).then(d => { if (d.breadcrumbs && d.breadcrumbs.length > 1) tcLoad(d.breadcrumbs[d.breadcrumbs.length - 2].path); }); }
+}
+document.addEventListener('keydown', function(e) {
+    if (document.getElementById('browseModal').style.display !== 'flex') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'Backspace') { e.preventDefault(); fetch('/api/browse?path=' + encodeURIComponent(_tcPath)).then(r => r.json()).then(d => { if (d.breadcrumbs && d.breadcrumbs.length > 1) tcLoad(d.breadcrumbs[d.breadcrumbs.length - 2].path); }); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); tcFocusRow(Math.min(_tcFocusIdx + 1, document.querySelectorAll('#tcListing .browse-row').length - 1)); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); tcFocusRow(Math.max(0, _tcFocusIdx - 1)); }
+});
+function tcFocusPathBar() { const bar = document.getElementById('tcPathBar'); bar.focus(); bar.setSelectionRange(bar.value.length, bar.value.length); }
+function tcSelect() { const path = _tcPath; if (!path || path === '/') return; const activeTab = document.querySelector('.topbar-nav a.active')?.getAttribute('data-tab') || 'settings'; if (activeTab === 'subtitles') { document.getElementById('subSourceDirInput').value = path; } else { if (directories.includes(path)) { toast(t('browse_already_added'), 'warning'); return; } document.getElementById('newDir').value = path; } closeBrowseModal(); }
+function addDir() {
+    const input = document.getElementById('newDir');
+    if (input && input.value.trim() !== '') {
+        if (directories.includes(input.value.trim())) { toast(t('browse_already_added'), 'warning'); input.value = ''; return; }
+        directories.push(input.value.trim()); input.value = ''; renderDirs(); saveConfig();
+    }
+}
+function renderDirs() {
+    const list = document.getElementById('dirList'); list.innerHTML = '';
+    directories.forEach((dir, i) => {
+        const chip = document.createElement('li'); chip.className = 'dir-chip';
+        const parts = dir.split('/').filter(Boolean);
+        const shortName = parts.length > 3 ? '\u2026/' + parts.slice(-2).join('/') : '/' + parts.join('/');
+        chip.innerHTML = '<span class="dir-chip__name" title="' + escapeHtml(dir) + '">' + escapeHtml(shortName) + '</span><button class="dir-chip__remove" onclick="removeDir(' + i + ')" title="Remove">&times;</button>';
+        list.appendChild(chip);
+    });
+}
+function removeDir(index) { directories.splice(index, 1); renderDirs(); saveConfig(); }
+let cronTimes = {{ config.get('cron', {}).get('times', []) | tojson }};
+let cfgPosterLang = {{ config.get('poster_language', 'cs-CZ') | tojson }};
+let p_leftMargin = {{ config.get('visualization', {}).get('left_margin_percent', 2) | tojson }};
+let p_bottomMargin = {{ config.get('visualization', {}).get('bottom_margin_percent', 2) | tojson }};
+let p_spacing = {{ config.get('visualization', {}).get('spacing_percent', 10) | tojson }};
+let p_layout = "{{ config.get('visualization', {}).get('layout', 'horizontal') }}";
+
+async function saveConfig() {
+    const payload = {
+        directories: directories, overlay_dir: document.getElementById('overlayDir').value,
+        flag_size: parseInt(document.getElementById('flagSize').value) || 20,
+        workers: parseInt(document.getElementById('workers').value) || 8,
+        tmdb_api_key: document.getElementById('tmdbApiKey')?.value || '',
+        poster_language: document.getElementById('posterLang')?.value || cfgPosterLang || 'cs-CZ',
+        cron_enabled: (document.querySelector('[name="cronMode"]:checked')?.value || 'off') !== 'off',
+        cron_mode: (() => { const m = document.querySelector('[name="cronMode"]:checked')?.value || 'off'; return m === 'off' ? 'daily' : m; })(),
+        cron_time: document.getElementById('cronTime')?.value || '02:00', cron_times: cronTimes,
+        cron_interval_hours: parseInt(document.getElementById('cronIntervalHours')?.value) || 6,
+        cron_days: [...document.querySelectorAll('.cron-day-chk:checked')].map(c => c.value),
+        left_margin: p_leftMargin, bottom_margin: p_bottomMargin, spacing: p_spacing, layout: p_layout
+    };
+    try {
+        const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!res.ok) { const data = await res.json().catch(() => ({})); const msg = (data.errors || [t('save_config_error')]).join('; '); toast(msg, 'error'); return false; }
+        return true;
+    } catch (err) { console.error("Failed to save config", err); return false; }
+}
+async function handleForceSaveConfig() { const success = await saveConfig(); if (success) { toast(t('alert_config_saved'), 'success'); loadCronStatus(); } }
+
+function onCronModeChange() {
+    const mode = document.querySelector('[name="cronMode"]:checked')?.value || 'off';
+    document.querySelectorAll('.cron-mode-btn').forEach(btn => { btn.classList.toggle('selected', btn.querySelector('input[type="radio"]')?.checked || false); });
+    document.getElementById('cronDailySection').style.display = mode === 'daily' ? 'block' : 'none';
+    document.getElementById('cronTimesSection').style.display = mode === 'times' ? 'block' : 'none';
+    document.getElementById('cronIntervalSection').style.display = mode === 'interval' ? 'block' : 'none';
+    document.getElementById('cronDaysSection').style.display = (mode === 'daily' || mode === 'times') ? 'block' : 'none';
+    saveConfig().then(() => loadCronStatus());
+}
+function cronTimesAdd() { const input = document.getElementById('cronTimesInput'); const val = input.value.trim(); if (!val || cronTimes.includes(val)) return; cronTimes.push(val); cronTimes.sort(); input.value = ''; renderCronTimes(); saveConfig().then(() => loadCronStatus()); }
+function cronTimesRemove(time) { cronTimes = cronTimes.filter(t => t !== time); renderCronTimes(); saveConfig().then(() => loadCronStatus()); }
+function renderCronTimes() {
+    const list = document.getElementById('cronTimesList'); if (!list) return; list.innerHTML = '';
+    cronTimes.forEach(t => { const item = document.createElement('div'); item.style.cssText = 'display:flex;align-items:center;gap:4px;background:var(--primary-dim);border:1px solid rgba(75,139,255,0.25);border-radius:4px;padding:3px 8px;font-size:12px;color:var(--primary);'; item.innerHTML = t + ' <span style="cursor:pointer;color:var(--danger);font-weight:bold;margin-left:4px;" onclick="cronTimesRemove(\'' + t + '\')">&times;</span>'; list.appendChild(item); });
+}
+async function loadCronStatus() {
+    try { const res = await fetch('/api/cron/status'); const data = await res.json(); const el = document.getElementById('cronNextRun'); if (el) { if (data.next_runs && data.next_runs.length > 0) { let txt = '\u25B6 ' + data.next_runs[0]; if (data.next_runs.length > 1) txt += ' +' + (data.next_runs.length - 1); el.textContent = txt; } else { el.textContent = ''; } } } catch {}
+}
+
+function _setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+function _formatRelative(iso) {
+    if (!iso) return t('dash_state_never'); const ts = new Date(iso); if (isNaN(ts.getTime())) return t('dash_state_never');
+    const diff_s = Math.max(0, Math.floor((Date.now() - ts.getTime()) / 1000));
+    if (diff_s < 60) return diff_s + 's ago'; if (diff_s < 3600) return Math.floor(diff_s / 60) + 'm ago';
+    if (diff_s < 86400) return Math.floor(diff_s / 3600) + 'h ago'; return ts.toLocaleDateString();
+}
+function _formatDuration(secs) { if (secs == null) return '\u2014'; const s = Math.max(0, Math.floor(secs)); if (s < 60) return s + 's'; const m = Math.floor(s / 60); return m + 'm ' + (s - m * 60) + 's'; }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function loadDashboard() {
+    try {
+        const res = await fetch('/api/dashboard'); if (!res.ok) return;
+        const d = await res.json();
+        const cronNext = (d.cron && d.cron.next_runs && d.cron.next_runs[0]) || null;
+        _setText('footerLastRun', d.process && d.process.last_at ? _formatRelative(d.process.last_at) : t('dash_state_never'));
+        _setText('footerNextCron', cronNext || t('dash_no_cron'));
+        const footerPill = document.getElementById('footerState');
+        const footerText = document.getElementById('footerStateText');
+        if (d.process && d.process.is_running) { footerPill.classList.add('running'); footerText.textContent = t('dash_state_running'); }
+        else { footerPill.classList.remove('running'); footerText.textContent = d.process && d.process.last_at ? t('dash_state_idle') : t('dash_state_never'); }
+    } catch {}
+}
+
+function syncTabHeights() {
+    const panels = document.querySelectorAll('.tab-panel');
+    if (!panels.length) return;
+    const prevDisplays = []; panels.forEach((p, i) => { prevDisplays[i] = p.style.display; p.style.display = 'block'; p.style.visibility = 'hidden'; });
+    let maxH = 0; panels.forEach(p => { maxH = Math.max(maxH, p.scrollHeight); });
+    panels.forEach((p, i) => { p.style.display = prevDisplays[i]; p.style.visibility = ''; });
+    const container = document.querySelector('.app'); if (container) container.style.setProperty('--tab-height', maxH + 'px');
+}
+function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    document.querySelectorAll('.topbar-nav a').forEach(b => b.classList.remove('active'));
+    const btn = document.querySelector('.topbar-nav a[data-tab="' + name + '"]');
+    if (btn) btn.classList.add('active');
+    localStorage.setItem('activeTab', name);
+    if (name === 'logs') loadRunHistory();
+}
+window.addEventListener('resize', () => { clearTimeout(window._tabHeightTimer); window._tabHeightTimer = setTimeout(syncTabHeights, 150); });
+function updateCacheInfo(count) { const el = document.getElementById('cacheInfoLabel'); if (el) el.textContent = count > 0 ? t('cache_info') + ' ' + count + ' ' + t('cache_items') : ''; }
+
+let activeScanSource = null;
+async function scanFiles(mode) {
+    mode = mode || 'full';
+    const scanBtn = document.getElementById('scanBtn'); const scanChangedBtn = document.getElementById('scanChangedBtn');
+    scanBtn.innerText = t('btn_scanning'); scanBtn.disabled = true;
+    if (scanChangedBtn) scanChangedBtn.disabled = true;
+    await saveConfig();
+    if (activeScanSource) { activeScanSource.close(); activeScanSource = null; }
+    lastScanResults = []; document.getElementById('scanSummary').style.display = 'none'; activeStatusFilter = '';
+    ['total','pending','done','noposter','nolang'].forEach(id => { const el = document.getElementById('pill-' + id); if (el) el.classList.remove('active'); });
+    const progressWrapper = document.getElementById('scanProgressWrapper'); const progressBar = document.getElementById('scanProgressBar'); const progressCount = document.getElementById('scanProgressCount');
+    progressWrapper.style.display = 'block'; progressBar.style.width = '0%'; progressCount.textContent = '0 / ?';
+    let total = 0;
+    activeScanSource = new EventSource('/api/scan/stream?mode=' + encodeURIComponent(mode));
+    activeScanSource.onmessage = function(event) {
+        try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'total') { total = msg.total; progressCount.textContent = '0 / ' + total; }
+            else if (msg.type === 'progress') { lastScanResults.push(msg.result); const pct = total > 0 ? (msg.done / total * 100) : 0; progressBar.style.width = pct + '%'; progressCount.textContent = msg.done + ' / ' + total; }
+            else if (msg.type === 'done') {
+                activeScanSource.close(); activeScanSource = null;
+                lastScanResults.sort((a, b) => a.path.localeCompare(b.path));
+                if (sortCol !== '') { sortAsc = !sortAsc; sortTable(sortCol); } else { renderScanTable(lastScanResults); }
+                updateSummary(msg.stats); updateCacheInfo(msg.stats.total);
+                progressWrapper.style.display = 'none'; scanBtn.innerText = t('btn_scan'); scanBtn.disabled = false;
+                if (scanChangedBtn) scanChangedBtn.disabled = false; loadDashboard();
+            }
+        } catch (e) {}
+    };
+    activeScanSource.onerror = function() {
+        if (activeScanSource) { activeScanSource.close(); activeScanSource = null; }
+        progressWrapper.style.display = 'none'; scanBtn.innerText = t('btn_scan'); scanBtn.disabled = false;
+        if (scanChangedBtn) scanChangedBtn.disabled = false; toast(t('alert_error'), 'error');
+    };
+}
+function applyHideDoneFilter() {
+    activeStatusFilter = '';
+    ['total','pending','done','noposter','nolang'].forEach(id => { const el = document.getElementById('pill-' + id); if (el) el.classList.remove('active'); });
+    if (lastScanResults.length > 0) renderScanTable(lastScanResults);
+}
+
+function renderScanTable(results) {
+    const tbody = document.getElementById('scanTableBody'); tbody.innerHTML = '';
+    const hideDone = document.getElementById('hideDoneChk').checked;
+    let filtered = hideDone ? results.filter(r => r.status !== 'skipped_done') : results;
+    if (activeStatusFilter) filtered = filtered.filter(r => r.status === activeStatusFilter);
+    if (tableSearchQuery) filtered = filtered.filter(r => r.path.split('/').pop().toLowerCase().includes(tableSearchQuery));
+    if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--text-dim);">' + t('table_empty') + '</td></tr>'; return; }
+    filtered.forEach((item, idx) => {
+        const folderName = item.path.split('/').pop();
+        let statusBadge = '';
+        switch (item.status) {
+            case 'pending': statusBadge = '<span class="badge badge-pending">' + t('status_pending') + '</span>'; break;
+            case 'skipped_done': statusBadge = '<span class="badge badge-done">' + t('status_skipped') + '</span>'; break;
+            case 'no_poster': statusBadge = '<span class="badge badge-noposter">' + t('status_noposter') + '</span>'; break;
+            case 'no_languages': statusBadge = '<span class="badge badge-nolang">' + t('status_nolang') + '</span>'; break;
+        }
+        if (item.detail) statusBadge += '<div class="badge-detail">' + item.detail + '</div>';
+        const tr = document.createElement('tr');
+        const tdThumb = document.createElement('td'); tdThumb.style.padding = '4px 6px';
+        const thumbImg = document.createElement('img'); thumbImg.className = 'thumb';
+        thumbImg.src = '/api/thumbnail?path=' + encodeURIComponent(item.path); thumbImg.loading = 'lazy'; thumbImg.alt = ''; thumbImg.title = folderName;
+        thumbImg.onerror = function() { this.style.display = 'none'; };
+        thumbImg.addEventListener('click', () => showOriginalPoster(item.path));
+        tdThumb.appendChild(thumbImg);
+        const tdFolder = document.createElement('td'); tdFolder.title = item.path;
+        tdFolder.style.cssText = 'max-width:160px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px;';
+        tdFolder.textContent = folderName;
+        const tdStatus = document.createElement('td'); tdStatus.innerHTML = statusBadge;
+        const tdLang = document.createElement('td'); tdLang.style.minWidth = '100px';
+        const langDisplay = document.createElement('div'); langDisplay.id = 'override-display-' + idx;
+        langDisplay.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; gap:4px;';
+        if (item.languages.length > 0) {
+            item.languages.forEach(l => { const pill = document.createElement('span'); pill.className = 'lang-tag' + (item.override ? ' lang-tag-override' : ''); pill.textContent = l.toUpperCase(); langDisplay.appendChild(pill); });
+        } else { const none = document.createElement('span'); none.style.color = 'var(--text-muted)'; none.style.fontSize = '12px'; none.textContent = t('txt_none'); langDisplay.appendChild(none); }
+        const editBtn = document.createElement('button'); editBtn.title = t('title_override_edit'); editBtn.textContent = '\u270F Override';
+        editBtn.style.cssText = 'background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.25); border-radius:4px; cursor:pointer; font-size:11px; font-weight:600; padding:2px 8px; line-height:1.4; flex-shrink:0; color:#a78bfa; white-space:nowrap;';
+        editBtn.addEventListener('click', () => openOverrideEditor(idx)); langDisplay.appendChild(editBtn);
+        const editorPanel = document.createElement('div'); editorPanel.className = 'override-editor'; editorPanel.id = 'override-editor-' + idx; editorPanel.dataset.path = item.path; editorPanel.style.display = 'none';
+        const tagContainer = document.createElement('div'); tagContainer.id = 'override-tags-' + idx; tagContainer.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px; min-height:1.2rem;';
+        item.languages.forEach(l => { const tag = document.createElement('span'); tag.className = 'edit-tag'; tag.dataset.lang = l.toLowerCase(); tag.innerHTML = l.toUpperCase() + ' <span class="edit-tag-remove" onclick="removeOverrideTag(' + idx + ', this)">&times;</span>'; tagContainer.appendChild(tag); });
+        const inputRow = document.createElement('div'); inputRow.style.cssText = 'display:flex; gap:4px; align-items:center;';
+        const tagInput = document.createElement('input'); tagInput.type = 'text'; tagInput.id = 'override-tag-input-' + idx; tagInput.placeholder = 'en'; tagInput.maxLength = 8;
+        tagInput.style.cssText = 'width:40px; padding:2px 6px; font-size:11px; border-radius:4px; background:var(--bg); border:1px solid var(--border); color:var(--text); outline:none;';
+        tagInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addOverrideTag(idx); } });
+        const btnAddTag = document.createElement('button'); btnAddTag.className = 'btn btn-sm'; btnAddTag.style.cssText = 'padding:2px 8px; font-size:11px; background:var(--primary-dim); color:var(--primary); border:1px solid rgba(75,139,255,0.2);';
+        btnAddTag.textContent = '+'; btnAddTag.addEventListener('click', () => addOverrideTag(idx));
+        const btnSaveO = document.createElement('button'); btnSaveO.className = 'btn btn-sm'; btnSaveO.style.cssText = 'padding:2px 8px; font-size:11px;';
+        btnSaveO.title = t('title_override_save'); btnSaveO.textContent = '\u2713'; btnSaveO.addEventListener('click', () => saveOverrideInline(idx));
+        const btnCancelO = document.createElement('button'); btnCancelO.className = 'btn btn-ghost btn-sm'; btnCancelO.style.cssText = 'padding:2px 8px; font-size:11px;';
+        btnCancelO.textContent = '\u2717'; btnCancelO.addEventListener('click', () => closeOverrideEditor(idx));
+        inputRow.appendChild(tagInput); inputRow.appendChild(btnAddTag); inputRow.appendChild(btnSaveO); inputRow.appendChild(btnCancelO);
+        editorPanel.appendChild(tagContainer); editorPanel.appendChild(inputRow);
+        tdLang.appendChild(langDisplay); tdLang.appendChild(editorPanel);
+        const tdAction = document.createElement('td');
+        const actionDiv = document.createElement('div'); actionDiv.style.cssText = 'display:flex; gap:4px;';
+        const btnPoster = document.createElement('button'); btnPoster.className = 'btn btn-sm'; btnPoster.style.cssText = 'background:transparent; border:1px solid var(--border); color:var(--warning); padding:3px 8px; font-size:11px; white-space:nowrap;';
+        btnPoster.title = item.status === 'no_poster' ? t('poster_btn_download') : t('poster_btn_replace'); btnPoster.textContent = '\u{1F5BC} Poster'; btnPoster.addEventListener('click', () => openPosterPicker(item.path));
+        const btnRealPreview = document.createElement('button'); btnRealPreview.className = 'btn btn-sm'; btnRealPreview.style.cssText = 'background:transparent; border:1px solid var(--border); color:var(--success); padding:3px 8px; font-size:11px; white-space:nowrap;';
+        btnRealPreview.title = t('title_real_preview'); btnRealPreview.textContent = '\u{1F3A5} Audio'; btnRealPreview.addEventListener('click', () => showRealPreview(item.path));
+        const btnReset = document.createElement('button'); btnReset.className = 'btn btn-sm'; btnReset.style.cssText = 'background:transparent; border:1px solid var(--border); color:var(--danger); padding:3px 8px; font-size:11px; white-space:nowrap;';
+        btnReset.title = 'Reset'; btnReset.textContent = '\u{1F504} Reset'; btnReset.addEventListener('click', () => resetItem(item.path));
+        actionDiv.appendChild(btnPoster); actionDiv.appendChild(btnRealPreview); actionDiv.appendChild(btnReset);
+        tdAction.appendChild(actionDiv);
+        tr.appendChild(tdThumb); tr.appendChild(tdFolder); tr.appendChild(tdStatus); tr.appendChild(tdLang); tr.appendChild(tdAction);
+        tbody.appendChild(tr);
+    });
+    syncTabHeights();
+}
+
+function openOverrideEditor(idx) { document.getElementById('override-editor-' + idx).style.display = 'block'; document.getElementById('override-display-' + idx).style.display = 'none'; document.getElementById('override-tag-input-' + idx)?.focus(); }
+function closeOverrideEditor(idx) { document.getElementById('override-editor-' + idx).style.display = 'none'; document.getElementById('override-display-' + idx).style.display = 'flex'; }
+function addOverrideTag(idx) {
+    const input = document.getElementById('override-tag-input-' + idx);
+    const val = input.value.trim().toLowerCase().replace(/[^a-z]/g, ''); if (!val) return;
+    const existing = [...document.querySelectorAll('#override-tags-' + idx + ' .edit-tag')].map(e => e.dataset.lang);
+    if (existing.includes(val)) { input.value = ''; return; }
+    input.value = ''; const tags = document.getElementById('override-tags-' + idx);
+    const tag = document.createElement('span'); tag.className = 'edit-tag'; tag.dataset.lang = val; tag.innerHTML = val.toUpperCase() + ' <span class="edit-tag-remove" onclick="removeOverrideTag(' + idx + ', this)">&times;</span>'; tags.appendChild(tag);
+}
+function removeOverrideTag(idx, el) { el.parentElement.remove(); }
+async function saveOverrideInline(idx) {
+    const editor = document.getElementById('override-editor-' + idx); const path = editor.dataset.path;
+    const langs = [...document.querySelectorAll('#override-tags-' + idx + ' .edit-tag')].map(e => e.dataset.lang).join(',');
+    const res = await fetch('/api/override', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: path, languages: langs }) });
+    if (res.ok) { const result = lastScanResults.find(r => r.path === path); if (result) { result.override = langs.length > 0; result.languages = langs ? langs.split(',') : []; } toast(langs ? 'Override: ' + langs.toUpperCase() : t('toast_override_removed'), 'success'); renderScanTable(lastScanResults); }
+    else { toast(t('toast_override_error'), 'error'); }
+}
+
+async function resetItem(dirPath) { if (!confirm(t('confirm_reset'))) return; const res = await fetch('/api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: dirPath }) }); if (res.ok) { setTimeout(() => scanFiles(), 500); } else { toast(t('toast_reset_error'), 'error'); } }
+
+/* ============== Subtitle Extraction JS ============== */
+
+let subSourceDirs = {{ (config.get('subtitles', {}).get('source_dirs', []) or [config.get('subtitles', {}).get('source_dir', '')]) | tojson }};
+let subAutoShows = {{ config.get('subtitles', {}).get('auto_shows', []) | tojson }};
+let subScanResults = [];
+let subActiveSource = null;
+let subSelectedShows = new Set();
+let subAutoChecked = new Set();
+let subSortCol = '';
+let subSortAsc = true;
+let subTypeFilter = '';
+let subPollTimer = null;
+
+subSourceDirs = subSourceDirs.filter(Boolean);
+
+function subRenderSourceDirs() {
+    const list = document.getElementById('subSourceDirsList'); if (!list) return;
+    list.innerHTML = '';
+    subSourceDirs.forEach((dir, i) => {
+        const chip = document.createElement('li'); chip.className = 'dir-chip';
+        const parts = dir.split('/').filter(Boolean);
+        const shortName = parts.length > 3 ? '\u2026/' + parts.slice(-2).join('/') : '/' + parts.join('/');
+        chip.innerHTML = '<span class="dir-chip__name" title="' + escapeHtml(dir) + '">' + escapeHtml(shortName) + '</span><button class="dir-chip__remove" onclick="subRemoveSourceDir(' + i + ')" title="Remove">&times;</button>';
+        list.appendChild(chip);
+    });
+}
+function subRemoveSourceDir(index) { subSourceDirs.splice(index, 1); subRenderSourceDirs(); subSaveConfig(); }
+function subAddSourceDir() {
+    const input = document.getElementById('subSourceDirInput');
+    if (input && input.value.trim() !== '') {
+        if (subSourceDirs.includes(input.value.trim())) { toast(t('browse_already_added'), 'warning'); input.value = ''; return; }
+        subSourceDirs.push(input.value.trim()); input.value = ''; subRenderSourceDirs();
+        subSaveConfig();
+    }
+}
+
+function subRenderDirs() {
+    const list = document.getElementById('subDirList'); if (!list) return;
+    list.innerHTML = '';
+    subAutoShows.forEach((dir, i) => {
+        const chip = document.createElement('li'); chip.className = 'dir-chip';
+        const parts = dir.split('/').filter(Boolean);
+        const shortName = parts.length > 3 ? '\u2026/' + parts.slice(-2).join('/') : '/' + parts.join('/');
+        chip.innerHTML = '<span class="dir-chip__name" title="' + escapeHtml(dir) + '">' + escapeHtml(shortName) + '</span><button class="dir-chip__remove" onclick="subRemoveDir(' + i + ')" title="Remove">&times;</button>';
+        list.appendChild(chip);
+    });
+}
+function subRemoveDir(index) { subAutoShows.splice(index, 1); subRenderDirs(); subSaveConfig(); }
+function subAddDir() {
+    const input = document.getElementById('subNewDir');
+    if (input && input.value.trim() !== '') {
+        if (subAutoShows.includes(input.value.trim())) { toast(t('browse_already_added'), 'warning'); input.value = ''; return; }
+        subAutoShows.push(input.value.trim()); input.value = ''; subRenderDirs();
+        subSaveConfig();
+    }
+}
+function subAddFromScan() {
+    if (subAutoChecked.size === 0) return;
+    const toAdd = [...subAutoChecked].filter(d => !subAutoShows.includes(d));
+    if (toAdd.length === 0) { toast('All checked shows already in auto list', 'warning'); return; }
+    subAutoShows.push(...toAdd); subRenderDirs();
+    subSaveConfig();
+    toast('Added ' + toAdd.length + ' show(s) to auto list', 'success');
+}
+
+async function subSaveConfig() {
+    const payload = {
+        directories: directories, overlay_dir: document.getElementById('overlayDir').value,
+        flag_size: parseInt(document.getElementById('flagSize').value) || 20,
+        workers: parseInt(document.getElementById('workers').value) || 8,
+        tmdb_api_key: document.getElementById('tmdbApiKey')?.value || '',
+        poster_language: document.getElementById('posterLang')?.value || cfgPosterLang || 'cs-CZ',
+        cron_enabled: (document.querySelector('[name="cronMode"]:checked')?.value || 'off') !== 'off',
+        cron_mode: (() => { const m = document.querySelector('[name="cronMode"]:checked')?.value || 'off'; return m === 'off' ? 'daily' : m; })(),
+        cron_time: document.getElementById('cronTime')?.value || '02:00', cron_times: cronTimes,
+        cron_interval_hours: parseInt(document.getElementById('cronIntervalHours')?.value) || 6,
+        cron_days: [...document.querySelectorAll('.cron-day-chk:checked')].map(c => c.value),
+        left_margin: p_leftMargin, bottom_margin: p_bottomMargin, spacing: p_spacing, layout: p_layout,
+        sub_enabled: true,
+        sub_source_lang: document.getElementById('subSourceLang')?.value || 'eng',
+        sub_target_langs: (document.getElementById('subTargetLangs')?.value || 'cs,ces').split(',').map(s => s.trim()).filter(Boolean),
+        sub_extensions: ['.srt', '.ass', '.ssa', '.sub', '.sup'],
+        sub_auto_shows: subAutoShows,
+        sub_source_dir: '',
+        sub_source_dirs: subSourceDirs,
+        sub_cron_enabled: (document.querySelector('[name="subCronMode"]:checked')?.value || 'off') !== 'off',
+        sub_cron_mode: (() => { const m = document.querySelector('[name="subCronMode"]:checked')?.value || 'off'; return m === 'off' ? 'daily' : m; })(),
+        sub_cron_time: document.getElementById('subCronTime')?.value || '03:00',
+        sub_cron_times: [],
+        sub_cron_interval_hours: parseInt(document.getElementById('subCronIntervalHours')?.value) || 12,
+        sub_cron_days: [...document.querySelectorAll('.sub-cron-day-chk:checked')].map(c => c.value),
+    };
+    try {
+        const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!res.ok) { const data = await res.json().catch(() => ({})); toast((data.errors || ['Save error']).join('; '), 'error'); return false; }
+        subLoadCronStatus();
+        return true;
+    } catch (err) { console.error(err); return false; }
+}
+
+function subCronModeChange() {
+    const mode = document.querySelector('[name="subCronMode"]:checked')?.value || 'off';
+    document.querySelectorAll('#tab-subtitles .cron-mode-btn').forEach(btn => { btn.classList.toggle('selected', btn.querySelector('input[type="radio"]')?.checked || false); });
+    document.getElementById('subCronDailySection').style.display = mode === 'daily' ? 'block' : 'none';
+    document.getElementById('subCronIntervalSection').style.display = mode === 'interval' ? 'block' : 'none';
+    document.getElementById('subCronDaysSection').style.display = (mode === 'daily' || mode === 'times') ? 'block' : 'none';
+    subSaveConfig();
+}
+
+async function subLoadCronStatus() {
+    try { const res = await fetch('/api/subtitles/status'); const data = await res.json(); const el = document.getElementById('subCronNextRun'); if (el) { if (data.cron_next_runs && data.cron_next_runs.length > 0) { el.textContent = '\u25B6 ' + data.cron_next_runs[0]; } else { el.textContent = ''; } } } catch {}
+}
+
+async function subScan() {
+    await subSaveConfig();
+    if (subSourceDirs.length === 0) { toast('Add at least one source folder', 'warning'); return; }
+
+    if (subActiveSource) { subActiveSource.close(); subActiveSource = null; }
+    if (subPollTimer) { clearTimeout(subPollTimer); subPollTimer = null; }
+    document.getElementById('subProgress').style.display = 'none';
+    subScanResults = []; subSelectedShows.clear(); subAutoChecked.clear();
+    subSortCol = ''; subTypeFilter = '';
+    document.getElementById('subScanSummary').style.display = 'none';
+    document.getElementById('subExtractBtn').disabled = true;
+    document.getElementById('subCacheInfo').textContent = 'Scanning\u2026';
+    document.getElementById('subAnalyzeAllBtn').style.display = 'none';
+    document.getElementById('subAnalyzeSelBtn').style.display = 'none';
+    document.getElementById('subSearch').value = '';
+
+    const url = '/api/subtitles/scan/stream?source_dirs=' + encodeURIComponent(subSourceDirs.join(','));
+    subActiveSource = new EventSource(url);
+    subActiveSource.onmessage = function(event) {
+        try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'done') {
+                subActiveSource.close(); subActiveSource = null;
+                subScanResults = msg.results || [];
+                document.getElementById('subScanSummary').style.display = 'flex';
+                const s = msg.stats;
+                document.getElementById('statSubShows').textContent = s.total_shows;
+                document.getElementById('statSubActionable').textContent = '\u2014';
+                document.getElementById('statSubTv').textContent = subScanResults.filter(r => r.type === 'tv').length;
+                document.getElementById('statSubMv').textContent = subScanResults.filter(r => r.type === 'movie').length;
+                subRenderTable();
+                document.getElementById('subCacheInfo').textContent = s.total_shows + ' items listed';
+                document.getElementById('subAnalyzeAllBtn').style.display = 'inline-flex';
+                document.getElementById('subAnalyzeSelBtn').style.display = 'inline-flex';
+            }
+        } catch (e) {}
+    };
+    subActiveSource.onerror = function() {
+        if (subActiveSource) { subActiveSource.close(); subActiveSource = null; }
+        document.getElementById('subCacheInfo').textContent = 'Scan failed';
+    };
+}
+
+function subSetTypeFilter(type) {
+    subTypeFilter = (subTypeFilter === type) ? '' : type;
+    document.querySelectorAll('[id^="pill-sub-"]').forEach(p => p.classList.remove('active'));
+    if (type) { const el = document.getElementById('pill-sub-' + (type === 'tv' ? 'tv' : 'movie')); if (el) el.classList.add('active'); }
+    subRenderTable();
+}
+
+function subApplySort() {
+    if (!subSortCol) { subRenderTable(); return; }
+    const column = subSortCol, asc = subSortAsc;
+    subScanResults.sort((a, b) => {
+        let va, vb;
+        switch (column) {
+            case 'name': va = a.show_name.toLowerCase(); vb = b.show_name.toLowerCase(); break;
+            case 'count': va = a.total_videos; vb = b.total_videos; break;
+            case 'subs': va = a.with_embedded_subs * 1000 + a.with_source_subs; vb = b.with_embedded_subs * 1000 + b.with_source_subs; break;
+            case 'actionable': va = a.actionable_videos; vb = b.actionable_videos; break;
+            default: return 0;
+        }
+        if (va < vb) return asc ? -1 : 1;
+        if (va > vb) return asc ? 1 : -1;
+        return 0;
+    });
+    subRenderTable();
+}
+
+function subSortTable(column) {
+    if (subSortCol === column) { subSortAsc = !subSortAsc; } else { subSortCol = column; subSortAsc = true; }
+    ['name', 'count', 'subs', 'actionable'].forEach(c => {
+        const th = document.getElementById('subTh-' + c); if (!th) return;
+        const icon = th.querySelector('.sort-icon');
+        th.classList.toggle('active-sort', c === column);
+        icon.innerText = c === column ? (subSortAsc ? '\u25B2' : '\u25BC') : '';
+    });
+    subApplySort();
+}
+
+function subRenderTable() {
+    const tbody = document.getElementById('subTableBody'); tbody.innerHTML = '';
+
+    let filtered = subScanResults;
+    if (subTypeFilter) filtered = filtered.filter(r => r.type === subTypeFilter);
+    const searchQ = document.getElementById('subSearch').value.trim().toLowerCase();
+    if (searchQ) filtered = filtered.filter(r => r.show_name.toLowerCase().includes(searchQ));
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-dim);">' + t('sub_table_empty') + '</td></tr>';
+        return;
+    }
+    filtered.forEach((show, i) => {
+        const tr = document.createElement('tr');
+        if (show.actionable) tr.style.background = 'rgba(62,207,142,0.04)';
+
+        const tdCB = document.createElement('td');
+        if (show.total_videos > 0) {
+            const cb = document.createElement('input');
+            cb.type = 'checkbox'; cb.style.cssText = 'accent-color:var(--success); width:16px; height:16px;';
+            cb.checked = subSelectedShows.has(show.show_dir);
+            cb.addEventListener('change', function() {
+                if (this.checked) subSelectedShows.add(show.show_dir);
+                else subSelectedShows.delete(show.show_dir);
+                updateSubButtons();
+            });
+            tdCB.appendChild(cb);
+        }
+
+        const hasDetail = show.video_files && show.video_files.length > 0;
+        const tdName = document.createElement('td');
+        tdName.style.cssText = 'font-size:12px; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;' + (hasDetail ? ' cursor:pointer;' : '');
+        const typeBadge = show.type === 'tv' ? '<span class="badge" style="background:rgba(139,92,246,0.15);color:#a78bfa;margin-right:4px;font-size:10px;">TV</span>' : '<span class="badge" style="background:rgba(240,173,78,0.15);color:var(--warning);margin-right:4px;font-size:10px;">MOV</span>';
+        const chevron = hasDetail ? (show.expanded ? '\u25BE ' : '\u25B8 ') : '';
+        tdName.innerHTML = chevron + typeBadge + '<span title="' + escapeHtml(show.show_dir) + '">' + escapeHtml(show.show_name) + '</span>';
+        if (hasDetail) {
+            tdName.addEventListener('click', function() {
+                show.expanded = !show.expanded;
+                subRenderTable();
+            });
+        }
+
+        const tdVideos = document.createElement('td'); tdVideos.style.textAlign = 'center';
+        tdVideos.innerHTML = '<span style="font-weight:600;">' + show.total_videos + '</span>';
+
+        const tdSubs = document.createElement('td'); tdSubs.style.textAlign = 'center';
+        if (show.analyzed) {
+            tdSubs.innerHTML = '<span style="color:var(--success);">' + show.with_embedded_subs + '</span> / <span style="color:var(--primary);">' + show.with_source_subs + '</span>';
+        } else if (show.total_videos > 0 && show.already_has_target >= show.total_videos) {
+            tdSubs.innerHTML = '<span class="badge badge-done" style="font-size:10px;">Done</span>';
+        } else {
+            tdSubs.innerHTML = '<span style="color:var(--text-muted); font-size:11px;">?</span>';
+        }
+
+        const tdAct = document.createElement('td'); tdAct.style.textAlign = 'center';
+        if (show.analyzed && show.actionable_videos > 0) {
+            tdAct.innerHTML = '<span class="badge badge-pending">' + show.actionable_videos + '</span>';
+        } else if (show.analyzed) {
+            tdAct.innerHTML = '<span style="color:var(--text-muted); font-size:11px;">\u2014</span>';
+        } else if (show.total_videos === 0) {
+            tdAct.innerHTML = '<span style="color:var(--text-muted); font-size:11px;">empty</span>';
+        } else {
+            tdAct.innerHTML = '<span style="color:var(--text-muted); font-size:11px;">?</span>';
+        }
+
+        const tdAuto = document.createElement('td'); tdAuto.style.textAlign = 'center';
+        const autoCB = document.createElement('input');
+        autoCB.type = 'checkbox'; autoCB.style.cssText = 'accent-color:var(--primary); width:14px; height:14px;';
+        autoCB.checked = subAutoChecked.has(show.show_dir);
+        autoCB.title = 'Add to auto-extract list';
+        autoCB.addEventListener('change', function() {
+            if (this.checked) subAutoChecked.add(show.show_dir);
+            else subAutoChecked.delete(show.show_dir);
+        });
+        tdAuto.appendChild(autoCB);
+
+        tr.appendChild(tdCB); tr.appendChild(tdName); tr.appendChild(tdVideos); tr.appendChild(tdSubs); tr.appendChild(tdAct); tr.appendChild(tdAuto);
+        tbody.appendChild(tr);
+
+        if (show.expanded && hasDetail) {
+            tbody.appendChild(subBuildDetailRow(show));
+        }
+    });
+
+    const actionable = subScanResults.filter(r => r.actionable);
+    document.getElementById('statSubActionable').textContent = actionable.reduce((s, r) => s + r.actionable_videos, 0);
+}
+
+function subStatusLabel(vf) {
+    const er = vf.extract_result;
+    if (er === 'extracted') return 'OK';
+    if (er === 'failed') return 'FAIL';
+    switch (vf.status) {
+        case 'extractable': return 'Ready';
+        case 'has_target': return 'Has target';
+        case 'has_target_embedded': return 'Embedded';
+        case 'has_source_file': return 'Src file';
+        case 'no_embedded': return 'No subs';
+        case 'no_source': return 'No source';
+        default: return '\u2014';
+    }
+}
+
+function subChipClass(vf) {
+    if (vf.extract_result === 'failed') return 'fail';
+    if (vf.extract_result === 'extracted' || vf.status === 'has_target' || vf.status === 'has_target_embedded' || vf.status === 'has_source_file') return 'done';
+    if (vf.status === 'extractable') return 'pending';
+    return 'muted';
+}
+
+function subChipLabel(vf) {
+    const name = vf.rel || vf.name || vf.path || '';
+    const m = name.match(/(S\d{1,2}E\d{1,3})/i);
+    let label = m ? m[1].toUpperCase() : name.split('/').pop().split('.').slice(0, -1).join('.').slice(0, 22);
+    if (vf.extract_result === 'extracted') label = '\u2713 ' + label;
+    else if (vf.extract_result === 'failed') label = '\u2717 ' + label;
+    return label;
+}
+
+function subChipTitle(vf) {
+    const out = vf.extract_output || (vf.existing_source_subs && vf.existing_source_subs[0]) || (vf.existing_subs && vf.existing_subs[0]) || '';
+    const langs = (vf.languages || []).join(', ') || '\u2014';
+    return (vf.rel || vf.path) + '\nStatus: ' + subStatusLabel(vf) + '\nEmbedded: ' + langs + (out ? '\nOutput: ' + out : '');
+}
+
+function subBuildDetailRow(show) {
+    const tr = document.createElement('tr');
+    tr.className = 'sub-detail-row';
+    const td = document.createElement('td');
+    td.colSpan = 6;
+    td.style.cssText = 'padding:4px 10px 6px 10px; background:rgba(0,0,0,0.18);';
+
+    const groups = {};
+    show.video_files.forEach(vf => {
+        const parts = (vf.rel || '').split('/');
+        const key = parts.length > 1 ? parts[0] : '';
+        (groups[key] = groups[key] || []).push(vf);
+    });
+
+    const seasonKeys = Object.keys(groups);
+    if (seasonKeys.length === 1 && seasonKeys[0] === '') {
+        groups[show.show_name] = groups[''];
+        delete groups[''];
+    }
+
+    let html = '';
+    Object.keys(groups).forEach(season => {
+        const files = groups[season];
+        const doneCount = files.filter(vf => vf.extract_result === 'extracted' || vf.status === 'has_target' || vf.status === 'has_target_embedded' || vf.status === 'has_source_file').length;
+        html += '<div class="sub-detail-season">'
+            + '<span class="sub-detail-season-name" title="' + escapeHtml(season) + '">' + escapeHtml(season) + ' <span style="opacity:.6;">(' + doneCount + '/' + files.length + ')</span></span>'
+            + '<span class="sub-detail-chips">';
+        files.forEach(vf => {
+            html += '<span class="sub-detail-chip ' + subChipClass(vf) + '" title="' + escapeHtml(subChipTitle(vf)) + '">' + escapeHtml(subChipLabel(vf)) + '</span>';
+        });
+        html += '</span></div>';
+    });
+
+    td.innerHTML = html;
+    tr.appendChild(td);
+    return tr;
+}
+
+function subMergeShow(show, fresh) {
+    const type = show.type, sourceDir = show.source_dir, expanded = show.expanded;
+    Object.assign(show, fresh);
+    if (type) show.type = type;
+    show.source_dir = sourceDir;
+    show.expanded = expanded;
+}
+
+function updateSubButtons() {
+    document.getElementById('subExtractBtn').disabled = (subSelectedShows.size === 0);
+    document.getElementById('subAnalyzeSelBtn').disabled = (subSelectedShows.size === 0);
+}
+
+async function subAnalyze(shows) {
+    const dirs = shows.length > 0 ? shows : subScanResults.filter(r => r.total_videos > 0).map(r => r.show_dir);
+    if (dirs.length === 0) return;
+
+    document.getElementById('subAnalyzeProgress').style.display = 'block';
+    document.getElementById('subAnalyzeAllBtn').disabled = true;
+    document.getElementById('subAnalyzeSelBtn').disabled = true;
+
+    try {
+        const res = await fetch('/api/subtitles/analyze', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({show_dirs: dirs})
+        });
+        const data = await res.json();
+        if (data.results) {
+            for (const r of data.results) {
+                const idx = subScanResults.findIndex(s => s.show_dir === r.show_dir);
+                if (idx >= 0) subMergeShow(subScanResults[idx], r);
+            }
+            let actionableVids = 0;
+            subScanResults.forEach(s => { if (s.actionable) actionableVids += s.actionable_videos; });
+            document.getElementById('statSubActionable').textContent = actionableVids;
+            document.getElementById('subCacheInfo').textContent = actionableVids + ' subtitle(s) to extract';
+            subApplySort();
+            updateSubButtons();
+        }
+    } catch (err) {
+        toast('Analyze error: ' + err.message, 'error');
+    }
+    document.getElementById('subAnalyzeProgress').style.display = 'none';
+    document.getElementById('subAnalyzeAllBtn').disabled = false;
+    document.getElementById('subAnalyzeSelBtn').disabled = false;
+}
+
+async function subAnalyzeSelected() { await subAnalyze([...subSelectedShows]); }
+async function subAnalyzeAll() { await subAnalyze([]); }
+
+async function subExtractShows() {
+    if (subSelectedShows.size === 0) return;
+    document.getElementById('subProgress').style.display = 'block';
+    document.getElementById('subProgressBar').style.width = '0%';
+    document.getElementById('subProgressCount').textContent = '0 / ?';
+    document.getElementById('subExtractBtn').disabled = true;
+    try {
+        const res = await fetch('/api/subtitles/extract', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({show_dirs: [...subSelectedShows]})
+        });
+        const data = await res.json();
+        if (data.status === 'started') {
+            toast('Extraction started: ' + data.total + ' file(s)', 'info', 4000);
+            subStartPolling();
+        } else {
+            document.getElementById('subProgress').style.display = 'none';
+            toast(t('sub_done_extracted') + ': ' + data.extracted + ' / ' + t('sub_done_failed') + ': ' + data.failed, 'success', 4000);
+        }
+    } catch (err) {
+        document.getElementById('subProgress').style.display = 'none';
+        toast('Error: ' + err.message, 'error');
+    }
+    subSelectedShows.clear();
+}
+
+function subStartPolling() {
+    if (subPollTimer) clearTimeout(subPollTimer);
+    subPollTimer = setTimeout(subPollExtract, 800);
+}
+
+async function subPollExtract() {
+    let data;
+    try {
+        const res = await fetch('/api/subtitles/status');
+        data = await res.json();
+    } catch (e) {
+        subPollTimer = setTimeout(subPollExtract, 2000);
+        return;
+    }
+
+    const total = data.extract_total || 0;
+    const done = data.extract_done || 0;
+    const bar = document.getElementById('subProgressBar');
+    const count = document.getElementById('subProgressCount');
+    const label = document.getElementById('subProgressLabel');
+
+    if (data.extract_running) {
+        document.getElementById('subProgress').style.display = 'block';
+        bar.style.width = total > 0 ? Math.round(done / total * 100) + '%' : '0%';
+        count.textContent = done + ' / ' + total;
+        label.textContent = data.extract_current ? 'Extracting: ' + data.extract_current : t('sub_extracting');
+        subPollTimer = setTimeout(subPollExtract, 1000);
+    } else {
+        document.getElementById('subProgress').style.display = 'none';
+        subPollTimer = null;
+        if (done > 0) {
+            subMergeExtractResults(data.extract_results || {}, data.extract_shows || {});
+            toast(t('sub_done_extracted') + ': ' + data.extract_extracted + ' / ' + t('sub_done_failed') + ': ' + data.extract_failed + ' / ' + t('sub_done_skipped') + ': ' + data.extract_skipped, 'success', 5000);
+        }
+    }
+}
+
+function subMergeExtractResults(results, freshShows) {
+    if (freshShows && Object.keys(freshShows).length > 0) {
+        subScanResults.forEach(show => {
+            const fresh = freshShows[show.show_dir];
+            if (fresh) subMergeShow(show, fresh);
+        });
+    }
+    subRenderTable();
+    updateSubButtons();
+}
+
+window.addEventListener('load', function() {
+    subRenderSourceDirs();
+    subRenderDirs();
+    subLoadCronStatus();
+    subCronModeChange();
+    const sel = document.getElementById('subSourceLang');
+    if (sel) sel.value = '{{ config.get("subtitles", {}).get("source_language", "eng") }}';
+});
+
+async function previewFirst() { if (directories.length === 0) { toast(t('alert_no_dirs'), 'warning'); return; } showPreview(directories[0]); }
+async function showPreview(dirPath) {
+    await saveConfig(); const modal = document.getElementById('previewModal'); const img = document.getElementById('previewImage'); const langs = document.getElementById('previewLangs');
+    document.getElementById('previewModalTitle').textContent = t('modal_title'); modal.style.display = 'flex'; img.src = ''; langs.innerText = t('preview_loading');
+    try { const res = await fetch('/api/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: dirPath }) }); const data = await res.json(); if (res.ok) { img.src = data.image; langs.innerText = t('preview_applied') + data.languages.join(', '); } else { langs.innerText = t('preview_error') + (data.error || t('error_unknown')); } } catch (err) { langs.innerText = t('preview_error') + err.message; }
+}
+async function showRealPreview(dirPath) {
+    const modal = document.getElementById('previewModal'); const img = document.getElementById('previewImage'); const langs = document.getElementById('previewLangs');
+    document.getElementById('previewModalTitle').textContent = t('real_preview_title'); modal.style.display = 'flex'; img.src = ''; langs.style.color = 'var(--text-dim)'; langs.innerText = t('real_preview_loading');
+    try { const res = await fetch('/api/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: dirPath, use_video_audio: true }) }); const data = await res.json(); if (res.ok) { img.src = data.image; langs.style.color = 'var(--success)'; langs.innerText = data.languages.map(l => l.toUpperCase()).join(', ') + (data.video_source ? ' \u2014 ' + data.video_source : ''); } else { langs.style.color = 'var(--danger)'; langs.innerText = '\u26A0 ' + (data.error || t('error_unknown')); } } catch (err) { langs.style.color = 'var(--danger)'; langs.innerText = '\u26A0 ' + err.message; }
+}
+
+function showOriginalPoster(dirPath) {
+    const modal = document.getElementById('previewModal'); const img = document.getElementById('previewImage'); const langs = document.getElementById('previewLangs');
+    document.getElementById('previewModalTitle').textContent = 'Original'; modal.style.display = 'flex'; img.src = ''; langs.innerText = '';
+    img.src = '/api/thumbnail?path=' + encodeURIComponent(dirPath) + '&size=600&t=' + Date.now();
+}
+let posterPickerDir = null; let posterPickerSelected = null;
+async function openPosterPicker(dirPath) {
+    posterPickerDir = dirPath; posterPickerSelected = null; const modal = document.getElementById('posterPickerModal'); const dirName = dirPath.split('/').pop();
+    const langSel = document.getElementById('posterLangSelect');
+    if (langSel) { const pref = document.getElementById('posterLang')?.value || cfgPosterLang || 'cs-CZ'; if ([...langSel.options].some(o => o.value === pref)) langSel.value = pref; }
+    document.getElementById('posterSearchInput').value = dirName; document.getElementById('posterResultsGrid').innerHTML = ''; document.getElementById('posterPickerStatus').textContent = ''; document.getElementById('posterPickerStatus').style.color = 'var(--text-dim)'; document.getElementById('downloadPosterBtn').disabled = true;
+    const currentSection = document.getElementById('currentPosterSection');
+    try { const thumbRes = await fetch('/api/thumbnail?path=' + encodeURIComponent(dirPath)); if (thumbRes.ok) { const blob = await thumbRes.blob(); document.getElementById('currentPosterImg').src = URL.createObjectURL(blob); currentSection.style.display = 'block'; } else { currentSection.style.display = 'none'; } } catch { currentSection.style.display = 'none'; }
+    modal.style.display = 'flex'; await searchPosters();
+}
+function closePosterPicker() { document.getElementById('posterPickerModal').style.display = 'none'; posterPickerDir = null; posterPickerSelected = null; }
+async function searchPosters() {
+    const query = document.getElementById('posterSearchInput').value.trim(); const status = document.getElementById('posterPickerStatus'); const grid = document.getElementById('posterResultsGrid');
+    grid.innerHTML = ''; posterPickerSelected = null; document.getElementById('downloadPosterBtn').disabled = true;
+    if (!query) { status.textContent = t('poster_search_empty'); return; }
+    status.style.color = 'var(--text-dim)'; status.textContent = t('poster_searching');
+    try { const lang = document.getElementById('posterLangSelect')?.value || 'en-US'; const res = await fetch('/api/poster/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: posterPickerDir || '', query: query, language: lang }) }); const data = await res.json(); if (!res.ok) { status.style.color = 'var(--danger)'; status.textContent = '\u26A0 ' + (data.error || t('poster_search_error')); return; } if (!data.results || data.results.length === 0) { status.textContent = t('poster_no_results'); return; }
+        status.textContent = t('poster_found_prefix') + ' ' + data.results.length + ' ' + t('poster_found_suffix');
+        data.results.forEach(poster => { const card = document.createElement('div'); card.className = 'poster-card'; const mediaIcon = poster.media_type === 'tv' ? '\u{1F4FA}' : '\u{1F3AC}'; card.innerHTML = '<img src="' + poster.thumbnail + '" loading="lazy" onerror="this.style.minHeight=\'160px\'"><div class="poster-card-info" title="' + escapeHtml(poster.title) + (poster.year ? ' (' + poster.year + ')' : '') + '">' + mediaIcon + ' ' + escapeHtml(poster.title) + (poster.year ? ' (' + poster.year + ')' : '') + '</div>'; card.addEventListener('click', () => { document.querySelectorAll('.poster-card').forEach(c => c.classList.remove('selected')); card.classList.add('selected'); posterPickerSelected = poster.full_url; document.getElementById('downloadPosterBtn').disabled = false; }); grid.appendChild(card); });
+    } catch (err) { status.style.color = 'var(--danger)'; status.textContent = '\u26A0 ' + err.message; }
+}
+async function confirmDownloadPoster() {
+    if (!posterPickerSelected || !posterPickerDir) return; const btn = document.getElementById('downloadPosterBtn'); btn.disabled = true; btn.textContent = t('poster_downloading');
+    try { const res = await fetch('/api/poster/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ directory: posterPickerDir, poster_url: posterPickerSelected }) }); const data = await res.json(); if (res.ok) { toast(t('poster_saved') + ' ' + data.saved_as, 'success'); document.querySelectorAll('.thumb').forEach(img => { const src = img.getAttribute('src') || ''; if (src.includes(encodeURIComponent(posterPickerDir))) img.src = '/api/thumbnail?path=' + encodeURIComponent(posterPickerDir) + '&t=' + Date.now(); }); closePosterPicker(); } else { toast('\u26A0 ' + (data.error || t('poster_download_error')), 'error'); btn.disabled = false; btn.textContent = t('poster_download_label'); } } catch (err) { toast('\u26A0 ' + err.message, 'error'); btn.disabled = false; btn.textContent = t('poster_download_label'); }
+}
+
+let isDragging = false; let startClientX, startClientY; let startLeftPct, startBottomPct; let currentFlagElements = [];
+async function openPlacementModal() {
+    document.getElementById('placementModal').style.display = 'flex'; document.getElementById('placementPoster').src = ""; const wrapper = document.getElementById('flagsWrapper'); wrapper.style.display = 'none'; wrapper.innerHTML = ''; currentFlagElements = [];
+    try { const res = await fetch('/api/placement_data'); const data = await res.json(); if (data.poster_b64) document.getElementById('placementPoster').src = data.poster_b64; if (data.flag_b64s && data.flag_b64s.length > 0) { data.flag_b64s.forEach((b64) => { const img = document.createElement('img'); img.src = b64; img.style.filter = 'drop-shadow(0px 2px 4px rgba(0,0,0,0.5))'; img.style.userSelect = 'none'; img.style.WebkitUserDrag = 'none'; img.style.display = 'block'; wrapper.appendChild(img); currentFlagElements.push(img); }); wrapper.style.display = 'flex'; }
+        p_leftMargin = data.viz_config.left_margin_percent || 2; p_bottomMargin = data.viz_config.bottom_margin_percent || 2; p_spacing = data.viz_config.spacing_percent || 10; p_layout = data.viz_config.layout || "horizontal";
+        document.getElementById('placeFlagSize').value = data.viz_config.flag_width_percent || 20; document.getElementById('placeSpacing').value = p_spacing; document.getElementById('placeLayout').value = p_layout; document.getElementById('placeFlagCount').value = currentFlagElements.length;
+        const posterEl = document.getElementById('placementPoster'); if (posterEl.complete && posterEl.naturalWidth > 0) { updatePlacementUi(); } else if (data.poster_b64) { posterEl.onload = () => updatePlacementUi(); } else { updatePlacementUi(); }
+    } catch (err) { console.error("Failed to load placement data", err); }
+}
+function closePlacementModal() { document.getElementById('placementModal').style.display = 'none'; }
+function updatePlacementUi() {
+    const size = document.getElementById('placeFlagSize').value; p_spacing = document.getElementById('placeSpacing').value; p_layout = document.getElementById('placeLayout').value;
+    const previewCount = parseInt(document.getElementById('placeFlagCount').value) || 1; const wrapper = document.getElementById('flagsWrapper');
+    wrapper.style.flexDirection = (p_layout === 'vertical') ? 'column-reverse' : 'row';
+    currentFlagElements.forEach((img, idx) => { img.style.display = (idx < previewCount) ? 'block' : 'none'; });
+    const poster = document.getElementById('placementPoster'); const posterRect = poster.getBoundingClientRect();
+    const pxSize = (size / 100) * posterRect.width; const pxSpacing = ((pxSize * p_spacing) / 100);
+    wrapper.style.gap = pxSpacing + 'px'; wrapper.style.left = p_leftMargin + '%'; wrapper.style.bottom = p_bottomMargin + '%';
+    currentFlagElements.forEach(img => { img.style.width = pxSize + 'px'; img.style.height = pxSize + 'px'; });
+    document.getElementById('placeLeft').value = p_leftMargin; document.getElementById('placeBottom').value = p_bottomMargin;
+}
+const placementWorkspaceEl = document.getElementById('placementWorkspace');
+const flagsWrapperEl = document.getElementById('flagsWrapper');
+flagsWrapperEl.addEventListener('mousedown', (e) => { isDragging = true; startClientX = e.clientX; startClientY = e.clientY; startLeftPct = p_leftMargin; startBottomPct = p_bottomMargin; flagsWrapperEl.style.cursor = 'grabbing'; e.preventDefault(); });
+window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return; const dx = e.clientX - startClientX; const dy = e.clientY - startClientY;
+    const workBox = placementWorkspaceEl.getBoundingClientRect(); const wrapperBox = flagsWrapperEl.getBoundingClientRect();
+    const dpX = (dx / workBox.width) * 100; const dpY = (-dy / workBox.height) * 100;
+    let newLeft = startLeftPct + dpX; let newBottom = startBottomPct + dpY;
+    const wrapWidthPct = (wrapperBox.width / workBox.width) * 100; const wrapHeightPct = (wrapperBox.height / workBox.height) * 100;
+    p_leftMargin = Math.round(Math.max(0, Math.min(newLeft, 100 - wrapWidthPct)) * 10) / 10;
+    p_bottomMargin = Math.round(Math.max(0, Math.min(newBottom, 100 - wrapHeightPct)) * 10) / 10;
+    updatePlacementUi();
+});
+window.addEventListener('mouseup', () => { if (isDragging) { isDragging = false; flagsWrapperEl.style.cursor = 'grab'; } });
+window.addEventListener('resize', () => { if (document.getElementById('placementModal').style.display === 'flex') updatePlacementUi(); });
+async function savePlacement() {
+    document.getElementById('flagSize').value = document.getElementById('placeFlagSize').value;
+    const success = await saveConfig(); if (success) { closePlacementModal(); toast(t('alert_config_saved'), 'success'); }
+}
+
+const logsEl = document.getElementById('logs');
+function detectLogLevel(text) {
+    if (text.includes('\u2713') || /\[(?:OK|SUCCESS)\]/i.test(text) || /completed successfully/i.test(text)) return 'success';
+    if (/\[(?:ERROR|ERR)\]/i.test(text)) return 'error'; if (/\[!]/.test(text)) return 'warn';
+    if (/\[(?:WARN|WARNING)\]/i.test(text)) return 'warn'; if (/\[(?:INFO)\]/i.test(text)) return 'info';
+    if (/\bERROR\b|\bERR\b/i.test(text)) return 'error'; if (/\bWARN(?:ING)?\b/i.test(text)) return 'warn';
+    if (/\bINFO\b/i.test(text)) return 'info'; if (/\bDEBUG\b/i.test(text)) return 'debug'; return '';
+}
+const LOG_LVL_LABEL = { error: 'ERR', warn: 'WARN', info: 'INFO', debug: 'DBG', success: 'OK' };
+function createLogLine(ts, text, level) {
+    const div = document.createElement('div'); div.className = 'log-line'; div.dataset.level = level || '';
+    if (level && LOG_LVL_LABEL[level]) { const badge = document.createElement('span'); badge.className = 'log-lvl log-lvl-' + level; badge.textContent = LOG_LVL_LABEL[level]; div.appendChild(badge); }
+    const tsEl = document.createElement('span'); tsEl.className = 'log-ts'; tsEl.textContent = '[' + ts + ']'; div.appendChild(tsEl);
+    const txtEl = document.createElement('span'); txtEl.className = 'log-txt'; txtEl.textContent = ' ' + text; div.appendChild(txtEl);
+    return div;
+}
+let allLogEntries = []; let logFilterLevel = '';
+function appendLog(text, ts) {
+    const timestamp = ts || new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const level = detectLogLevel(text); const entry = { ts: timestamp, text: text.trim(), level }; allLogEntries.push(entry);
+    const div = createLogLine(timestamp, text.trim(), level); logsEl.appendChild(div); logsEl.scrollTop = logsEl.scrollHeight;
+    const q = (document.getElementById('logSearchInline')?.value || '').toLowerCase().trim();
+    if (q && !text.toLowerCase().includes(q)) div.classList.add('hidden');
+    if (!document.getElementById('logModal').style.display || document.getElementById('logModal').style.display === 'none') return;
+    renderModalLine(entry);
+}
+function clearLogs() { logsEl.innerHTML = ''; allLogEntries = []; }
+function filterLogsInline() {
+    const q = (document.getElementById('logSearchInline')?.value || '').toLowerCase().trim();
+    logsEl.querySelectorAll('.log-line').forEach(div => { const txt = div.querySelector('.log-txt')?.textContent.toLowerCase() || ''; div.classList.toggle('hidden', q !== '' && !txt.includes(q)); });
+}
+let logModalOpen = false;
+function openLogModal() { logFilterLevel = ''; document.querySelectorAll('.log-filter-btn').forEach(b => b.classList.toggle('selected', b.dataset.lvl === '')); document.getElementById('logSearchModal').value = ''; const container = document.getElementById('logModalContainer'); container.innerHTML = ''; allLogEntries.forEach(e => renderModalLine(e)); container.scrollTop = container.scrollHeight; document.getElementById('logModal').style.display = 'flex'; logModalOpen = true; }
+function closeLogModal() { document.getElementById('logModal').style.display = 'none'; logModalOpen = false; }
+function renderModalLine(entry) {
+    const container = document.getElementById('logModalContainer'); const q = (document.getElementById('logSearchModal')?.value || '').toLowerCase().trim();
+    const lvlMatch = !logFilterLevel || entry.level === logFilterLevel; const txtMatch = !q || entry.text.toLowerCase().includes(q);
+    if (!lvlMatch || !txtMatch) return; const div = createLogLine(entry.ts, entry.text, entry.level); container.appendChild(div);
+    if (document.getElementById('logAutoScroll')?.checked) container.scrollTop = container.scrollHeight;
+}
+function filterLogsModal() {
+    const container = document.getElementById('logModalContainer'); const q = (document.getElementById('logSearchModal')?.value || '').toLowerCase().trim();
+    container.innerHTML = ''; allLogEntries.forEach(entry => { const lvlMatch = !logFilterLevel || entry.level === logFilterLevel; const txtMatch = !q || entry.text.toLowerCase().includes(q); if (lvlMatch && txtMatch) container.appendChild(createLogLine(entry.ts, entry.text, entry.level)); });
+    if (document.getElementById('logAutoScroll')?.checked) container.scrollTop = container.scrollHeight;
+}
+function setLogFilter(btn, lvl) { logFilterLevel = lvl; document.querySelectorAll('.log-filter-btn').forEach(b => b.classList.toggle('selected', b.dataset.lvl === lvl)); filterLogsModal(); }
+
+let tableSearchQuery = '';
+function applyTableSearch() { tableSearchQuery = (document.getElementById('tableSearch')?.value || '').toLowerCase().trim(); renderScanTable(lastScanResults); }
+
+let source = new EventSource('/api/logs');
+source.onmessage = function (event) {
+    if (event.data === ':ping') return;
+    try { const entry = JSON.parse(event.data); if (entry.type === 'progress') { const pct = entry.total > 0 ? (entry.done / entry.total * 100) : 0; document.getElementById('progressBar').style.width = pct + '%'; document.getElementById('progressCount').textContent = entry.done + ' / ' + entry.total; return; } appendLog(entry.msg, entry.ts); if (entry.msg.includes("completed") || entry.msg.includes("stopped")) { document.getElementById('startBtn').disabled = false; document.getElementById('stopBtn').disabled = true; document.getElementById('processingProgress').style.display = 'none'; loadDashboard(); } } catch { appendLog(event.data); }
+};
+
+const HISTORY_MODE_KEYS = { manual: 'history_mode_manual', cron: 'history_mode_cron', webhook: 'history_mode_webhook', subtitles: 'history_mode_subtitles' };
+const HISTORY_STATUS_KEYS = { success: 'history_status_success', stopped: 'history_status_stopped', error: 'history_status_error' };
+const HISTORY_STATUS_CLASS = { success: 'badge-done', stopped: 'badge-nolang', error: 'badge-noposter' };
+function historyFilterParams() {
+    const params = new URLSearchParams();
+    const mode = document.getElementById('historyMode').value;
+    const status = document.getElementById('historyStatus').value;
+    const from = document.getElementById('historyFrom').value;
+    const to = document.getElementById('historyTo').value;
+    if (mode) params.set('mode', mode);
+    if (status) params.set('status', status);
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    return params;
+}
+function fmtDuration(sec) {
+    sec = Number(sec) || 0;
+    if (sec < 60) return sec.toFixed(0) + ' s';
+    const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+    return m + ' m ' + s + ' s';
+}
+function fmtStarted(iso) {
+    if (!iso) return '\u2014';
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? iso : d.toLocaleString();
+}
+function historyLabel(map, value) { return (map[value] ? t(map[value]) : value) || ''; }
+async function loadRunHistory() {
+    const body = document.getElementById('historyBody');
+    if (!body) return;
+    try {
+        const r = await fetch('/api/run-history?' + historyFilterParams().toString());
+        const data = await r.json();
+        const entries = data.entries || [];
+        if (!entries.length) {
+            body.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--text-dim);">' + escapeHtml(t('history_empty')) + '</td></tr>';
+            return;
+        }
+        body.innerHTML = entries.map(e => '<tr>'
+            + '<td style="white-space:nowrap;">' + escapeHtml(fmtStarted(e.started_at)) + '</td>'
+            + '<td style="white-space:nowrap;">' + escapeHtml(fmtDuration(e.duration_s)) + '</td>'
+            + '<td>' + escapeHtml(historyLabel(HISTORY_MODE_KEYS, e.mode)) + '</td>'
+            + '<td><span class="badge ' + (HISTORY_STATUS_CLASS[e.status] || 'badge-pending') + '">' + escapeHtml(historyLabel(HISTORY_STATUS_KEYS, e.status)) + '</span></td>'
+            + '<td>' + (Number(e.ok) || 0) + '</td><td>' + (Number(e.skipped) || 0) + '</td><td>' + (Number(e.failed) || 0) + '</td>'
+            + '<td class="history-note">' + escapeHtml(e.note || '') + '</td>'
+            + '</tr>').join('');
+    } catch (err) {
+        body.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--danger);">' + escapeHtml(String(err)) + '</td></tr>';
+    }
+}
+function exportRunHistory(format) {
+    const params = historyFilterParams();
+    params.set('format', format);
+    window.location.href = '/api/run-history/export?' + params.toString();
+}
+
+(async function loadLastRunLogs() {    try { const res = await fetch('/api/last-run-logs'); const data = await res.json(); if (data.logs && data.logs.length > 0) { logsEl.innerHTML = ''; data.logs.forEach(entry => { if (entry.type === 'progress') return; appendLog(entry.msg, entry.ts); }); } } catch {}
+})();
+(async function loadLastScanResults() {
+    try { const res = await fetch('/api/last-scan-results'); const data = await res.json(); if (data.results && data.results.length > 0) { lastScanResults = data.results; renderScanTable(lastScanResults); const stats = { total: data.results.length, pending: data.results.filter(r => r.status === 'pending').length, skipped_done: data.results.filter(r => r.status === 'skipped_done').length, no_poster: data.results.filter(r => r.status === 'no_poster').length, no_languages: data.results.filter(r => r.status === 'no_languages').length }; updateSummary(stats); updateCacheInfo(stats.total); } } catch {}
+})();
+
+async function startProcess() {
+    if (!confirm(t('alert_confirm'))) return; await saveConfig(); const res = await fetch('/api/start', { method: 'POST' });
+    if (res.ok) { document.getElementById('startBtn').disabled = true; document.getElementById('stopBtn').disabled = false; logsEl.innerHTML = ''; const prog = document.getElementById('processingProgress'); prog.style.display = 'block'; document.getElementById('progressBar').style.width = '0%'; document.getElementById('progressCount').textContent = ''; loadDashboard(); }
+}
+async function stopProcess() { await fetch('/api/stop', { method: 'POST' }); document.getElementById('stopBtn').disabled = true; }
+document.getElementById('overlayDir').addEventListener('change', saveConfig);
+document.getElementById('flagSize').addEventListener('change', saveConfig);
+document.getElementById('workers').addEventListener('change', saveConfig);
+renderDirs(); renderCronTimes(); loadCronStatus(); loadDashboard();
+setInterval(() => { loadCronStatus(); loadDashboard(); }, 30000);
+
+function _webhookBaseUrl() { return window.location.origin; }
+function _updateWebhookUrls(token) {
+    const base = _webhookBaseUrl();
+    document.getElementById('webhookTokenDisplay').value = token;
+    document.getElementById('webhookUrlRadarr').value = base + '/webhook/radarr';
+    document.getElementById('webhookUrlSonarr').value = base + '/webhook/sonarr';
+}
+async function loadWebhookToken() { try { const r = await fetch('/api/webhook/token'); const d = await r.json(); if (d.token) _updateWebhookUrls(d.token); } catch {} }
+async function regenerateWebhookToken() { if (!confirm(t('confirm_regen_token'))) return; try { const r = await fetch('/api/webhook/token/regenerate', { method: 'POST' }); const d = await r.json(); if (d.token) { _updateWebhookUrls(d.token); toast(t('toast_token_regen_ok')); } } catch { toast(t('toast_token_regen_err')); } }
+function copyWebhookToken() { const val = document.getElementById('webhookTokenDisplay').value; if (val) navigator.clipboard.writeText(val).then(() => toast(t('toast_token_copied'))); }
+function copyWebhookUrl(type) { const el = document.getElementById(type === 'radarr' ? 'webhookUrlRadarr' : 'webhookUrlSonarr'); if (el) navigator.clipboard.writeText(el.value).then(() => toast(t('toast_url_copied'))); }
+loadWebhookToken();
+setLanguage(currentLang);
+switchTab(localStorage.getItem('activeTab') || 'settings');
+syncTabHeights();
+</script>
+</body>
+</html>

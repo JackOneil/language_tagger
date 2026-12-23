@@ -1,0 +1,6 @@
+# Dependencies for Web GUI
+Flask>=3.0.0
+PyYAML>=6.0
+Pillow>=10.0.0
+APScheduler>=3.10.4
+requests>=2.31.0

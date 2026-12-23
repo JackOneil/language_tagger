@@ -1,0 +1,25 @@
+services:
+  web-gui:
+    build: .
+    container_name: language-tagger-web
+    volumes:
+      - .:/app
+      - /home/torrent/downloads:/downloads:rw
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.languagetagger.tls=true'
+      - 'traefik.http.routers.languagetagger.rule=Host(`languagetagger.nbit.cz`)'
+      - 'traefik.http.routers.languagetagger.middlewares=whitelistHome@file,qb-cors@docker'
+      - 'traefik.http.services.languagetagger.loadbalancer.server.port=5000'
+      - 'traefik.docker.network=traefik_proxy'
+      - 'traefik.http.routers.languagetagger.entrypoints=websecure'
+    networks:
+      - traefik_proxy
+
+networks:
+  traefik_proxy:
+    external:
+      name: traefik_proxy
